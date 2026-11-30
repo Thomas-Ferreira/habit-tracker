@@ -7,7 +7,6 @@ export async function getOllamaResponse(
   model: string,
 ): Promise<string> {
   const OLLAMA_URL = process.env.OLLAMA_URL;
-  //const OLLAMA_MODEL = process.env.OLLAMA_MODEL;
 
   try {
     const res = await fetch(`${OLLAMA_URL}/api/generate`, {

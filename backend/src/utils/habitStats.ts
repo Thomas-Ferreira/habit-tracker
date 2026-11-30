@@ -1,6 +1,8 @@
 import type { IHabitLog } from "../models/HabitLog";
 import type { IHabit } from "../models/Habit";
-import type { BaseStat, HabitStat } from "../models/Stat";
+import type { AnalyticsStats, BaseStat, HabitStat } from "../models/Stat";
+import mongoose, { Schema, Types } from "mongoose";
+import CoachQuota from "../models/CoachQuota";
 
 type HabitFrequency = IHabit["frequency"];
 
@@ -216,4 +218,54 @@ export function calculateHabitStats(
   }
 
   return habitStats;
+}
+
+export function calculatePromptStats(
+  habits: IHabit[],
+  habitLogs: IHabitLog[],
+  start: Date,
+  end: Date,
+): AnalyticsStats {
+  const streaks = habits.map((habit) =>
+    calculateStreak(
+      habitLogs.filter(
+        (log) => log.habitId.toString() === habit._id.toString(),
+      ),
+      start,
+      end,
+      habit.frequency,
+      habit.createdAt,
+    ),
+  );
+  const habitStats = calculateHabitStats(habits, habitLogs, start, end);
+  const overallStats = calculateOverallStats(
+    habitLogs,
+    start,
+    end,
+    habits,
+    streaks,
+  );
+
+  return {
+    overallStats,
+    habits: habitStats,
+  };
+}
+
+export async function reserveCoachQuota(
+  userId: Schema.Types.ObjectId,
+  day: string,
+  limit: number,
+): Promise<boolean> {
+  try {
+    await CoachQuota.findOneAndUpdate(
+      { userId, day, count: { $lt: limit } },
+      { $inc: { count: 1 } },
+      { upsert: true },
+    );
+    return true;
+  } catch (err) {
+    if ((err as { code?: number }).code === 11000) return false;
+    throw err;
+  }
 }

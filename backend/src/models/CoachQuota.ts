@@ -1,8 +1,8 @@
-import mongoose, { Document, ObjectId, Schema } from "mongoose";
+import mongoose, { Schema, Types } from "mongoose";
 
-export interface ICoachQuota extends Document {
-  userId: ObjectId;
-  day: String; // "YYY-MM-DD" format
+export interface ICoachQuota {
+  userId: Types.ObjectId;
+  day: string;
   count: number;
 }
 

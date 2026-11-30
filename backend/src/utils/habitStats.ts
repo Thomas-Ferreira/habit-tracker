@@ -1,7 +1,6 @@
 import type { IHabitLog } from "../models/HabitLog";
 import type { IHabit } from "../models/Habit";
 import type { AnalyticsStats, BaseStat, HabitStat } from "../models/Stat";
-import mongoose, { Schema, Types } from "mongoose";
 import CoachQuota from "../models/CoachQuota";
 
 type HabitFrequency = IHabit["frequency"];
@@ -253,7 +252,7 @@ export function calculatePromptStats(
 }
 
 export async function reserveCoachQuota(
-  userId: Schema.Types.ObjectId,
+  userId: string,
   day: string,
   limit: number,
 ): Promise<boolean> {

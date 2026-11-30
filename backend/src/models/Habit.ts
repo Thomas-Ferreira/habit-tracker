@@ -1,8 +1,8 @@
-import mongoose, { Document, ObjectId, Schema } from "mongoose";
+import mongoose, { Document, Schema, Types } from "mongoose";
 
 export interface IHabit extends Document {
   name: string,
-  userId: ObjectId,
+  userId: Types.ObjectId,
   description: string,
   frequency: "daily" | "weekly" | "monthly"
   category: "health" | "learning" | "hobby" | "work" | "other"

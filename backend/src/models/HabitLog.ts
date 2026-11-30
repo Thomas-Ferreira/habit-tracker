@@ -1,8 +1,8 @@
-import mongoose, { Document, ObjectId, Schema } from "mongoose"
+import mongoose, { Document, Schema, Types } from "mongoose"
 
 export interface IHabitLog extends Document {
-  userId: ObjectId,
-  habitId: ObjectId,
+  userId: Types.ObjectId,
+  habitId: Types.ObjectId,
   date: Date,
   completed: boolean,
   createdAt: Date

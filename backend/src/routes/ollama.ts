@@ -1,7 +1,6 @@
 import express, { Response, Router } from "express";
 import { getOllamaResponse } from "../services/llm/ollma";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
-import { Schema } from "mongoose";
 import HabitLog from "../models/HabitLog";
 import Habit from "../models/Habit";
 import { calculatePromptStats, reserveCoachQuota } from "../utils/habitStats";
@@ -25,7 +24,7 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     }
     const selectedModel = model.trim();
 
-    const userId = new Schema.Types.ObjectId(req.user.id);
+    const userId = req.user.id;
 
     //STATS CALCUL
     const dateRange = getDateRange();
@@ -34,11 +33,11 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     const { start, end, endExclusive } = dateRange;
 
     const [habits, logs] = await Promise.all([
-      Habit.find({ userId } as any),
+      Habit.find({ userId }),
       HabitLog.find({
         userId,
         date: { $gte: start, $lt: endExclusive },
-      } as any),
+      }),
     ]);
 
     const stats: AnalyticsStats = calculatePromptStats(
@@ -60,7 +59,7 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     const cacheAnalysis = await CoachAnalysis.findOne({
       userId,
       statSignature,
-    } as any);
+    });
     if (cacheAnalysis) {
       return res.json({ analysis: cacheAnalysis.analysis });
     }

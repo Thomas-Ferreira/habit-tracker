@@ -13,7 +13,7 @@ const router: Router = express.Router();
 router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
     if (!req.user) return res.status(400).json({ error: "login required" });
-    const userId = new mongoose.Types.ObjectId(req.user.id);
+    const userId = req.user.id;
     const { startDate, endDate, habitId } = req.query as {
       startDate?: string;
       endDate?: string;
@@ -65,7 +65,7 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
 
     if (habitId) filter.habitId = new mongoose.Types.ObjectId(habitId);
 
-    const habitLogs = await HabitLog.find(filter as any);
+    const habitLogs = await HabitLog.find(filter);
     res.json(habitLogs);
   } catch (error) {
     console.error(error);
@@ -80,7 +80,7 @@ router.post(
   async (req: HabitLogRequest, res: Response) => {
     try {
       if (!req.user) return res.status(400).json({ error: "login required" });
-      const userId = new mongoose.Types.ObjectId(req.user.id);
+      const userId = req.user.id;
 
       const { completed, habitId } = req.body;
       if (!habitId || !mongoose.Types.ObjectId.isValid(habitId)) {
@@ -94,7 +94,7 @@ router.post(
       const habit = await Habit.findOne({
         _id: new mongoose.Types.ObjectId(habitId),
         userId,
-      } as any);
+      });
 
       if (!habit) {
         return res.status(404).json({ error: "Habit not found" });
@@ -119,7 +119,7 @@ router.post(
         userId,
         habitId,
         date: { $gte: startOfDay, $lt: startOfNextDay },
-      } as any);
+      });
 
       if (existingHabitLog) {
         existingHabitLog.completed = completed;

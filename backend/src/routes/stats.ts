@@ -1,6 +1,5 @@
 import express, { Router, Response } from "express";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
-import mongoose from "mongoose";
 import HabitLog, { IHabitLog } from "../models/HabitLog";
 import Habit, { IHabit } from "../models/Habit";
 import { getDateRange } from "../utils/dateRange";
@@ -19,7 +18,7 @@ const router: Router = express.Router();
 router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
     if (!req.user) return res.status(400).json({ error: "login required" });
-    const userId = new mongoose.Types.ObjectId(req.user.id);
+    const userId = req.user.id;
 
     const dateRange = getDateRange(req.query.startDate, req.query.endDate);
     if ("error" in dateRange && dateRange.error === "invalid-date") {
@@ -38,8 +37,8 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
       userId,
       date: { $gte: start, $lt: endExclusive },
     };
-    const habitLogs: IHabitLog[] = await HabitLog.find(filter as any);
-    const habits: IHabit[] = await Habit.find({ userId } as any);
+    const habitLogs: IHabitLog[] = await HabitLog.find(filter);
+    const habits: IHabit[] = await Habit.find({ userId });
 
     // STAT PER HABIT
     const habitStats: HabitStat[] = calculateHabitStats(
@@ -77,7 +76,7 @@ router.get(
   async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) return res.status(400).json({ error: "login required" });
-      const userId = new mongoose.Types.ObjectId(req.user.id);
+      const userId = req.user.id;
       const habitId = req.params.habitId;
 
       const dateRange = getDateRange(req.query.startDate, req.query.endDate);
@@ -98,7 +97,7 @@ router.get(
         habitId,
         date: { $gte: start, $lt: endExclusive },
       };
-      const habitLogs = await HabitLog.find(filter as any);
+      const habitLogs = await HabitLog.find(filter);
       const habit = await Habit.findById(habitId);
       if (!habit) return res.status(404).json({ error: "Habit not found" });
       if (habit.userId.toString() !== userId.toString())

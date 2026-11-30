@@ -1,7 +1,7 @@
-import mongoose, { Document, ObjectId, Schema } from "mongoose";
+import mongoose, { Schema, Types } from "mongoose";
 
-export interface ICoachAnalysis extends Document {
-  userId: ObjectId;
+export interface ICoachAnalysis {
+  userId: Types.ObjectId;
   analysis: string;
   statSignature: string;
   createdAt: Date;

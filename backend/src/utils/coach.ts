@@ -47,12 +47,18 @@ export async function reserveCoachQuota(
   limit: number,
 ): Promise<boolean> {
   try {
-    await CoachQuota.findOneAndUpdate(
-      { userId, day, count: { $lt: limit } },
-      { $inc: { count: 1 } },
+    await CoachQuota.updateOne(
+      { userId, day },
+      { $setOnInsert: { count: 0 } },
       { upsert: true },
     );
-    return true;
+
+    const updated = await CoachQuota.findOneAndUpdate(
+      { userId, day, count: { $lt: limit } },
+      { $inc: { count: 1 } },
+      { returnDocument: "after" },
+    );
+    return updated != null;
   } catch (err) {
     if ((err as { code?: number }).code === 11000) return false;
     throw err;
@@ -69,6 +75,5 @@ export function calculateSignature(stats: AnalyticsStats): string {
   const hash = createHash("sha256")
     .update(JSON.stringify(normalized))
     .digest("hex");
-  console.log(hash);
   return hash;
 }

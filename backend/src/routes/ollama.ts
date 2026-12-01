@@ -72,7 +72,13 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
 
     //CHECK QUOTA
     const startDateFormated = start.toISOString().slice(0, 10);
-    reserveCoachQuota(userId, startDateFormated, 3);
+    const reserved = await reserveCoachQuota(userId, startDateFormated, 3);
+    if (!reserved) {
+      return res.status(429).json({
+        error: "Quota d'analyses atteint pour aujourd'hui",
+        remaining: 0,
+      });
+    }
 
     //BUILD PROMPT
     const contextualPrompt = buildCoachPrompt(

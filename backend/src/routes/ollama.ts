@@ -3,11 +3,17 @@ import { getOllamaResponse } from "../services/llm/ollma";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
 import HabitLog from "../models/HabitLog";
 import Habit from "../models/Habit";
-import { calculatePromptStats, reserveCoachQuota } from "../utils/habitStats";
+import {
+  calculatePromptStats,
+  calculateSignature,
+  reserveCoachQuota,
+} from "../utils/coach";
 import { getDateRange } from "../utils/dateRange";
 import { buildCoachPrompt } from "../utils/buildCoachPrompt";
 import { AnalyticsStats } from "../models/Stat";
 import CoachAnalysis from "../models/CoachAnalysis";
+import CoachQuota from "../models/CoachQuota";
+import { count } from "node:console";
 
 const router: Router = express.Router();
 
@@ -47,8 +53,8 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
       end,
     );
 
-    //SIGNATURE CALCUL TODO
-    const statSignature = "123";
+    //SIGNATURE CALCUL
+    const statSignature = calculateSignature(stats);
 
     //NO HABITS => ERROR
     if (habits.length === 0) {
@@ -58,10 +64,10 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     //CHECK CACHE VALIDITY
     const cacheAnalysis = await CoachAnalysis.findOne({
       userId,
-      statSignature,
     });
-    if (cacheAnalysis) {
-      return res.json({ analysis: cacheAnalysis.analysis });
+    if (cacheAnalysis && cacheAnalysis.statSignature === statSignature) {
+      const response = cacheAnalysis.analysis;
+      return res.json({ response });
     }
 
     //CHECK QUOTA
@@ -82,12 +88,34 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     const response = await getOllamaResponse(contextualPrompt, selectedModel);
 
     //SAVE ANALYSIS
-    const analysis = await CoachAnalysis.create({
-      userId,
-      analysis: response,
-      statSignature,
-      createdAt: Date.now(),
-    });
+    if (cacheAnalysis) {
+      await CoachAnalysis.updateOne(
+        { userId },
+        {
+          analysis: response,
+          statSignature,
+          createdAt: Date.now(),
+        },
+      );
+    } else {
+      await CoachAnalysis.create({
+        userId,
+        analysis: response,
+        statSignature,
+        createdAt: Date.now(),
+      });
+    }
+
+    const coachQuota = await CoachQuota.findOne({ userId });
+    if (coachQuota) {
+      await CoachQuota.updateOne(
+        { userId },
+        {
+          count: coachQuota.count + 1,
+          updatedAt: Date.now(),
+        },
+      );
+    }
 
     return res.json({ response });
   } catch (error) {

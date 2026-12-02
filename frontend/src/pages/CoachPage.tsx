@@ -1,7 +1,7 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
-import { useAnalyze } from "../hooks/useAnalyze";
+import { useAnalyze, useGetAnalyze } from "../hooks/useAnalyze";
 
 type AiCoach = {
   name: string;
@@ -11,6 +11,10 @@ type AiCoach = {
 export const CoachPage = () => {
   const token = useAuth().token;
   const analyzeMutation = useAnalyze();
+  const existingAnalyze = useGetAnalyze(token);
+  const analysis = analyzeMutation.isIdle
+    ? existingAnalyze.data
+    : analyzeMutation.data;
 
   const aiCoach: AiCoach[] = [
     { name: "Ollama", model: ["llama3.1:8b", "qwen:7b"] },
@@ -71,13 +75,13 @@ export const CoachPage = () => {
               point sur tes progrès.
             </p>
           </div>
-          {analyzeMutation.data && (
+          {analysis && (
             <div className="mt-6 flex max-w-2xl items-start gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 text-sm text-emerald-400">
                 <FaRobot aria-hidden="true" />
               </div>
               <p className="whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-gray-800 px-4 py-3 text-sm leading-6 text-gray-200">
-                {analyzeMutation.data}
+                {analysis}
               </p>
             </div>
           )}

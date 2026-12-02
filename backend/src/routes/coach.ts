@@ -2,6 +2,7 @@ import express, { Response, Router } from "express";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
 import { generateCoachAnalysis } from "../services/coach";
 import { getLLMProvider } from "../services/llm";
+import CoachAnalysis from "../models/CoachAnalysis";
 
 const router: Router = express.Router();
 
@@ -47,6 +48,20 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error("Coach analysis request failed:", error);
     return res.status(502).json({ error: "Unable to get an AI response" });
+  }
+});
+
+router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) return res.status(400).json({ error: "login required" });
+
+    const result = await CoachAnalysis.findOne({ userId: req.user.id });
+    if (!result) return res.status(204).end();
+
+    return res.json({ response: result.analysis });
+  } catch (error) {
+    console.error("Saved coach analysis lookup failed:", error);
+    return res.status(500).json({ error: "Unable to get saved analysis" });
   }
 });
 

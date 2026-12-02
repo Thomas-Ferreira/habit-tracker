@@ -17,3 +17,11 @@ export async function analyzeHabits(
   );
   return response.data.response;
 }
+
+export async function getAnalyze(token: string | null): Promise<string | null> {
+  const response = await axios.get<{ response: string } | null>(COACH_BASE_URL, {
+    headers: { Authorization: `Bearer ${token}` },
+    validateStatus: (status) => status === 200 || status === 204,
+  });
+  return response.data?.response ?? null;
+}

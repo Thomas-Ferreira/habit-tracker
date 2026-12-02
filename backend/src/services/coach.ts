@@ -1,0 +1,131 @@
+import { createHash } from "node:crypto";
+import CoachAnalysis from "../models/CoachAnalysis";
+import CoachQuota from "../models/CoachQuota";
+import Habit from "../models/Habit";
+import HabitLog from "../models/HabitLog";
+import type { AnalyticsStats } from "../models/Stat";
+import { getDateRange } from "../utils/dateRange";
+import { buildCoachPrompt } from "../utils/buildCoachPrompt";
+import {
+  calculateHabitStats,
+  calculateOverallStats,
+  calculateStreak,
+} from "../utils/habitStats";
+import { getLLMProvider } from "./llm";
+
+export type CoachAnalysisResult =
+  | { status: "ok"; response: string }
+  | { status: "no_habits" }
+  | { status: "quota_exceeded" };
+
+function calculatePromptStats(
+  habits: Awaited<ReturnType<typeof Habit.find>>,
+  habitLogs: Awaited<ReturnType<typeof HabitLog.find>>,
+  start: Date,
+  end: Date,
+): AnalyticsStats {
+  const streaks = habits.map((habit) =>
+    calculateStreak(
+      habitLogs.filter(
+        (log) => log.habitId.toString() === habit._id.toString(),
+      ),
+      start,
+      end,
+      habit.frequency,
+      habit.createdAt,
+    ),
+  );
+  return {
+    overallStats: calculateOverallStats(habitLogs, start, end, habits, streaks),
+    habits: calculateHabitStats(habits, habitLogs, start, end),
+  };
+}
+
+function calculateSignature(stats: AnalyticsStats): string {
+  const normalized = {
+    overallStats: stats.overallStats,
+    habits: [...stats.habits].sort((a, b) =>
+      a.habitId.localeCompare(b.habitId),
+    ),
+  };
+  return createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+}
+
+async function reserveCoachQuota(
+  userId: string,
+  day: string,
+  limit: number,
+): Promise<boolean> {
+  try {
+    await CoachQuota.updateOne(
+      { userId, day },
+      { $setOnInsert: { count: 0 } },
+      { upsert: true },
+    );
+    const updated = await CoachQuota.findOneAndUpdate(
+      { userId, day, count: { $lt: limit } },
+      { $inc: { count: 1 } },
+      { returnDocument: "after" },
+    );
+    return updated != null;
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return false;
+    throw error;
+  }
+}
+
+export async function generateCoachAnalysis(
+  userId: string,
+  providerId: string,
+  model: string,
+): Promise<CoachAnalysisResult> {
+  const dateRange = getDateRange();
+  if ("error" in dateRange) {
+    throw new Error("Unable to create the default date range");
+  }
+  const { start, end, endExclusive } = dateRange;
+
+  const [habits, logs] = await Promise.all([
+    Habit.find({ userId }),
+    HabitLog.find({ userId, date: { $gte: start, $lt: endExclusive } }),
+  ]);
+  if (habits.length === 0) return { status: "no_habits" };
+
+  const stats = calculatePromptStats(habits, logs, start, end);
+  const statSignature = calculateSignature(stats);
+  const cachedAnalysis = await CoachAnalysis.findOne({ userId });
+  if (cachedAnalysis?.statSignature === statSignature) {
+    return { status: "ok", response: cachedAnalysis.analysis };
+  }
+
+  const day = start.toISOString().slice(0, 10);
+  if (!(await reserveCoachQuota(userId, day, 3))) {
+    return { status: "quota_exceeded" };
+  }
+
+  const prompt = buildCoachPrompt(
+    { overallStats: stats.overallStats, habits: stats.habits },
+    start,
+    end,
+  );
+  const response = await getLLMProvider(providerId).generateResponse(
+    prompt,
+    model,
+  );
+
+  if (cachedAnalysis) {
+    await CoachAnalysis.updateOne(
+      { userId },
+      { analysis: response, statSignature, createdAt: Date.now() },
+    );
+  } else {
+    await CoachAnalysis.create({
+      userId,
+      analysis: response,
+      statSignature,
+      createdAt: Date.now(),
+    });
+  }
+
+  return { status: "ok", response };
+}

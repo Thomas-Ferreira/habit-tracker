@@ -1,8 +1,7 @@
 import axios from "axios";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
-// OLLAMA IS TEMPORARY
-const COACH_BASE_URL = `${API_BASE_URL}/api/analyze/ollama`;
+const COACH_BASE_URL = `${API_BASE_URL}/api/analyze/coach`;
 
 export async function analyzeHabits(
   token: string,

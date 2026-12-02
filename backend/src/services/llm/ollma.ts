@@ -1,32 +1,29 @@
-export interface OllamaGenerateResponse {
-  response: string;
-}
+import { LLMProvider, OllamaGenerateResponse } from "./types";
 
-export async function getOllamaResponse(
-  prompt: string,
-  model: string,
-): Promise<string> {
-  const OLLAMA_URL = process.env.OLLAMA_URL;
+export const ollamaProvider: LLMProvider = {
+  id: "ollama",
+  async generateResponse(prompt: string, model: string): Promise<string> {
+    const ollamaUrl = process.env.OLLAMA_URL;
+    if (!ollamaUrl) throw new Error("OLLAMA_URL is not configured");
 
-  try {
-    const res = await fetch(`${OLLAMA_URL}/api/generate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: model, prompt, stream: false }),
-    });
+    try {
+      const res = await fetch(`${ollamaUrl}/api/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, prompt, stream: false }),
+      });
 
-    if (!res.ok) {
-      throw new Error(`HTTP error! status: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      const data = (await res.json()) as OllamaGenerateResponse;
+      if (typeof data.response !== "string") {
+        throw new Error("Réponse Ollama inattendue");
+      }
+      return data.response;
+    } catch (error) {
+      console.error("Error fetching Ollama response:", error);
+      throw error;
     }
-
-    const data = (await res.json()) as OllamaGenerateResponse;
-    if (typeof data.response !== "string") {
-      throw new Error("Réponse Ollama inattendue");
-    }
-
-    return data.response;
-  } catch (error) {
-    console.error("Error fetching Ollama response:", error);
-    throw error;
-  }
-}
+  },
+};

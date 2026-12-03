@@ -3,6 +3,7 @@ import { authenticateToken, AuthRequest } from "../middleware/auth";
 import { generateCoachAnalysis } from "../services/coach";
 import { getLLMProvider } from "../services/llm";
 import CoachAnalysis from "../models/CoachAnalysis";
+import CoachQuota from "../models/CoachQuota";
 
 const router: Router = express.Router();
 
@@ -67,5 +68,45 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     return res.status(500).json({ error: "Unable to get saved analysis" });
   }
 });
+
+router.get(
+  "/quota",
+  authenticateToken,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      if (!req.user) return res.status(400).json({ error: "login required" });
+
+      const configuredLimit = Number(process.env.MAX_ANALYSIS);
+      const limit =
+        Number.isInteger(configuredLimit) && configuredLimit > 0
+          ? configuredLimit
+          : 3;
+
+      const day = new Date().toISOString().slice(0, 10);
+      console.log(day);
+      const result = await CoachQuota.findOne({
+        userId: req.user.id,
+        day: day,
+      });
+
+      if (!result) {
+        return res.json({
+          response: { used: 0, limit, remaining: limit },
+        });
+      }
+
+      return res.json({
+        response: {
+          used: result.count,
+          limit: limit,
+          remaining: limit - result.count,
+        },
+      });
+    } catch (error) {
+      console.error("Saved coach analysis quota check failed:", error);
+      return res.status(500).json({ error: "Unable to retrive quota" });
+    }
+  },
+);
 
 export default router;

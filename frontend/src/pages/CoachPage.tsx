@@ -1,7 +1,11 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
-import { useAnalyze, useGetAnalyze } from "../hooks/useAnalyze";
+import {
+  useAnalyze,
+  useGetAnalyze,
+  useGetCoachQuota,
+} from "../hooks/useAnalyze";
 
 type AiCoach = {
   name: string;
@@ -15,6 +19,7 @@ export const CoachPage = () => {
   const analysis = analyzeMutation.isIdle
     ? existingAnalyze.data
     : analyzeMutation.data;
+  const coachQuota = useGetCoachQuota(token);
 
   const aiCoach: AiCoach[] = [
     { name: "Ollama", model: ["llama3.1:8b", "qwen:7b"] },
@@ -34,6 +39,13 @@ export const CoachPage = () => {
         <p className="mt-2 text-gray-400">
           Prends un moment pour faire le point sur ta progression.
         </p>
+        {coachQuota.data && (
+          <p className="mt-2 text-sm text-gray-400" aria-live="polite">
+            Quota quotidien : {coachQuota.data.remaining} analyse
+            {coachQuota.data.remaining === 1 ? " restante" : "s restantes"} sur{" "}
+            {coachQuota.data.limit}.
+          </p>
+        )}
       </header>
 
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">

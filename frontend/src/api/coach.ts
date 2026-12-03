@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { CoachQuota } from "../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 const COACH_BASE_URL = `${API_BASE_URL}/api/analyze/coach`;
@@ -19,9 +20,24 @@ export async function analyzeHabits(
 }
 
 export async function getAnalyze(token: string | null): Promise<string | null> {
-  const response = await axios.get<{ response: string } | null>(COACH_BASE_URL, {
-    headers: { Authorization: `Bearer ${token}` },
-    validateStatus: (status) => status === 200 || status === 204,
-  });
+  const response = await axios.get<{ response: string } | null>(
+    COACH_BASE_URL,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      validateStatus: (status) => status === 200 || status === 204,
+    },
+  );
+  return response.data?.response ?? null;
+}
+
+export async function getCoachQuota(
+  token: string | null,
+): Promise<CoachQuota | null> {
+  const response = await axios.get<{ response: CoachQuota } | null>(
+    `${COACH_BASE_URL}/quota`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
   return response.data?.response ?? null;
 }

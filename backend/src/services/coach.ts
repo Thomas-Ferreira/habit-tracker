@@ -54,8 +54,12 @@ function calculateSignature(stats: AnalyticsStats): string {
 async function reserveCoachQuota(
   userId: string,
   day: string,
-  limit: number,
 ): Promise<boolean> {
+  const configuredLimit = Number(process.env.MAX_ANALYSIS);
+  const limit =
+    Number.isInteger(configuredLimit) && configuredLimit > 0
+      ? configuredLimit
+      : 3;
   try {
     await CoachQuota.updateOne(
       { userId, day },
@@ -98,8 +102,8 @@ export async function generateCoachAnalysis(
     return { status: "ok", response: cachedAnalysis.analysis };
   }
 
-  const day = start.toISOString().slice(0, 10);
-  if (!(await reserveCoachQuota(userId, day, 3))) {
+  const day = new Date().toISOString().slice(0, 10);
+  if (!(await reserveCoachQuota(userId, day))) {
     return { status: "quota_exceeded" };
   }
 

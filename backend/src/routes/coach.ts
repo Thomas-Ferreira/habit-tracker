@@ -83,7 +83,6 @@ router.get(
           : 3;
 
       const day = new Date().toISOString().slice(0, 10);
-      console.log(day);
       const result = await CoachQuota.findOne({
         userId: req.user.id,
         day: day,

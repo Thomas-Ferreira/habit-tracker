@@ -1,5 +1,6 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
 import { useState } from "react";
+import { Loading } from "../common/loading";
 import { useAuth } from "../hooks/useAuth";
 import {
   useAnalyze,
@@ -39,13 +40,6 @@ export const CoachPage = () => {
         <p className="mt-2 text-gray-400">
           Prends un moment pour faire le point sur ta progression.
         </p>
-        {coachQuota.data && (
-          <p className="mt-2 text-sm text-gray-400" aria-live="polite">
-            Quota quotidien : {coachQuota.data.remaining} analyse
-            {coachQuota.data.remaining === 1 ? " restante" : "s restantes"} sur{" "}
-            {coachQuota.data.limit}.
-          </p>
-        )}
       </header>
 
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
@@ -57,6 +51,38 @@ export const CoachPage = () => {
             <h2 className="font-semibold text-white">{selectedModel}</h2>
             <p className="text-sm text-gray-500">{aiCoach[0].name}</p>
           </div>
+          {coachQuota.data && (
+            <div
+              role="status"
+              aria-live="polite"
+              aria-label={`Quota quotidien : ${coachQuota.data.remaining} analyse${coachQuota.data.remaining === 1 ? "" : "s"} restante${coachQuota.data.remaining === 1 ? "" : "s"} sur ${coachQuota.data.limit}`}
+              className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
+                coachQuota.data.remaining > 0
+                  ? "border-emerald-400/20 bg-emerald-400/5"
+                  : "border-red-400/20 bg-red-400/5"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  coachQuota.data.remaining > 0
+                    ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.65)]"
+                    : "bg-red-400"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="flex flex-col leading-tight">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                  Quota quotidien
+                </span>
+                <span className="text-sm font-semibold text-white">
+                  {coachQuota.data.remaining}
+                  <span className="font-normal text-gray-400">
+                    {` / ${coachQuota.data.limit} restantes`}
+                  </span>
+                </span>
+              </span>
+            </div>
+          )}
           <label className="ml-auto flex items-center gap-2 text-sm text-gray-400">
             <span className="sr-only">Choisir un modèle</span>
             <select
@@ -87,6 +113,7 @@ export const CoachPage = () => {
               point sur tes progrès.
             </p>
           </div>
+          {analyzeMutation.isPending && <Loading fullScreen={false} />}
           {analysis && (
             <div className="mt-6 flex max-w-2xl items-start gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 text-sm text-emerald-400">
@@ -112,7 +139,11 @@ export const CoachPage = () => {
               if (token)
                 analyzeMutation.mutate({ token, model: selectedModel });
             }}
-            disabled={!token || analyzeMutation.isPending}
+            disabled={
+              !token ||
+              analyzeMutation.isPending ||
+              (coachQuota.data?.remaining ?? 1) <= 0
+            }
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-gray-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             <FaChartLine aria-hidden="true" />

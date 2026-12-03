@@ -58,6 +58,9 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     const result = await CoachAnalysis.findOne({ userId: req.user.id });
     if (!result) return res.status(204).end();
 
+    const today = new Date().getDay();
+    if (result.createdAt.getDay() !== today) return res.status(204).end();
+
     return res.json({ response: result.analysis });
   } catch (error) {
     console.error("Saved coach analysis lookup failed:", error);

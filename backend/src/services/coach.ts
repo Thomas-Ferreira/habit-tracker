@@ -11,7 +11,7 @@ import {
   calculateOverallStats,
   calculateStreak,
 } from "../utils/habitStats";
-import { getLLMProvider } from "./llm";
+import { getLLMProviderAndModel } from "./llm";
 
 export type CoachAnalysisResult =
   | { status: "ok"; response: string }
@@ -41,8 +41,14 @@ function calculatePromptStats(
   };
 }
 
-function calculateSignature(stats: AnalyticsStats): string {
+function calculateSignature(
+  stats: AnalyticsStats,
+  provider: string,
+  model: string,
+): string {
   const normalized = {
+    provider,
+    model,
     overallStats: stats.overallStats,
     habits: [...stats.habits].sort((a, b) =>
       a.habitId.localeCompare(b.habitId),
@@ -96,7 +102,7 @@ export async function generateCoachAnalysis(
   if (habits.length === 0) return { status: "no_habits" };
 
   const stats = calculatePromptStats(habits, logs, start, end);
-  const statSignature = calculateSignature(stats);
+  const statSignature = calculateSignature(stats, providerId, model);
   const cachedAnalysis = await CoachAnalysis.findOne({ userId });
   if (cachedAnalysis?.statSignature === statSignature) {
     return { status: "ok", response: cachedAnalysis.analysis };
@@ -112,10 +118,10 @@ export async function generateCoachAnalysis(
     start,
     end,
   );
-  const response = await getLLMProvider(providerId).generateResponse(
-    prompt,
+  const response = await getLLMProviderAndModel(
+    providerId,
     model,
-  );
+  ).generateResponse(prompt, model);
 
   if (cachedAnalysis) {
     await CoachAnalysis.updateOne(

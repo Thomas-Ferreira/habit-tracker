@@ -1,7 +1,10 @@
 import express, { Response, Router } from "express";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
 import { generateCoachAnalysis } from "../services/coach";
-import { getLLMProvider } from "../services/llm";
+import {
+  getLLMProviderAndModel,
+  LLMSelectionError,
+} from "../services/llm";
 import CoachAnalysis from "../models/CoachAnalysis";
 import CoachQuota from "../models/CoachQuota";
 
@@ -11,29 +14,33 @@ router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
     if (!req.user) return res.status(400).json({ error: "login required" });
 
-    const model = req.query.model;
-    if (typeof model !== "string" || model.trim() === "") {
+    const { model: modelQuery, provider: providerQuery } = req.query;
+    if (typeof modelQuery !== "string" || typeof providerQuery !== "string") {
       return res
         .status(400)
-        .json({ error: "model must be a non-empty string" });
+        .json({ error: "provider and model must be strings" });
+    }
+    const model = modelQuery.trim();
+    const providerId = providerQuery.trim();
+    if (!model || !providerId) {
+      return res
+        .status(400)
+        .json({ error: "you must provide model and provider" });
     }
 
-    const providerQuery = req.query.provider;
-    const providerId =
-      typeof providerQuery === "string" && providerQuery.trim() !== ""
-        ? providerQuery.trim()
-        : "ollama";
     try {
-      getLLMProvider(providerId);
-    } catch {
-      return res.status(400).json({ error: "Unsupported LLM provider" });
+      getLLMProviderAndModel(providerId, model);
+    } catch (error) {
+      if (error instanceof LLMSelectionError) {
+        return res.status(400).json({
+          error: error.code,
+          message: error.message,
+        });
+      }
+      throw error;
     }
 
-    const result = await generateCoachAnalysis(
-      req.user.id,
-      providerId,
-      model.trim(),
-    );
+    const result = await generateCoachAnalysis(req.user.id, providerId, model);
 
     if (result.status === "no_habits") {
       return res.status(400).json({ error: "No habits found" });

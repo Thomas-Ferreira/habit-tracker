@@ -137,7 +137,11 @@ export const CoachPage = () => {
             type="button"
             onClick={() => {
               if (token)
-                analyzeMutation.mutate({ token, model: selectedModel });
+                analyzeMutation.mutate({
+                  token,
+                  model: selectedModel,
+                  provider: "ollama",
+                }); //TEMPORARY
             }}
             disabled={
               !token ||

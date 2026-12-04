@@ -3,6 +3,10 @@ export interface LLMProvider {
   generateResponse(prompt: string, model: string): Promise<string>;
 }
 
+export type AvailableLLMs = {
+  provider: "gemini" | "ollama";
+  model: string;
+};
 export interface OllamaGenerateResponse {
   response: string;
 }

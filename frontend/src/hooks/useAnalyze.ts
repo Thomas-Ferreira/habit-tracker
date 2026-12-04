@@ -5,6 +5,7 @@ import type { CoachQuota } from "../types";
 export type AnalyzeVariables = {
   token: string;
   model: string;
+  provider: string;
 };
 
 export function useAnalyze() {
@@ -12,7 +13,8 @@ export function useAnalyze() {
 
   return useMutation<string, Error, AnalyzeVariables>({
     mutationKey: ["analyze-habits"],
-    mutationFn: ({ token, model }) => analyzeHabits(token, model),
+    mutationFn: ({ token, model, provider }) =>
+      analyzeHabits(token, model, provider),
     onSuccess: (_data, variables) =>
       queryClient.invalidateQueries({
         queryKey: ["get-coach-quota", variables.token],

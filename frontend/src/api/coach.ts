@@ -7,13 +7,14 @@ const COACH_BASE_URL = `${API_BASE_URL}/api/analyze/coach`;
 export async function analyzeHabits(
   token: string,
   model: string,
+  provider: string,
 ): Promise<string> {
   const response = await axios.post<{ response: string }>(
     COACH_BASE_URL,
     null,
     {
       headers: { Authorization: `Bearer ${token}` },
-      params: { model },
+      params: { model, provider },
     },
   );
   return response.data.response;

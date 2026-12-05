@@ -3,7 +3,7 @@ import { ollamaProvider } from "./ollma";
 import type { AvailableLLMs, LLMProvider } from "./types";
 
 export const llms: AvailableLLMs[] = [
-  { provider: "gemini", model: "gpt-4" },
+  { provider: "gemini", model: "gemini-4-hydrogen" },
   { provider: "ollama", model: "qwen:7b" },
   { provider: "ollama", model: "llama3.1:8b" },
 ];

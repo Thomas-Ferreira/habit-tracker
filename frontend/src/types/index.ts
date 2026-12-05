@@ -49,3 +49,8 @@ export type CoachQuota = {
   limit: number;
   remaining: number;
 };
+
+export type AiCoach = {
+  name: string;
+  model: string[];
+};

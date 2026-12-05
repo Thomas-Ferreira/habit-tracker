@@ -1,5 +1,5 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loading } from "../common/loading";
 import { useAuth } from "../hooks/useAuth";
 import {
@@ -7,11 +7,8 @@ import {
   useGetAnalyze,
   useGetCoachQuota,
 } from "../hooks/useAnalyze";
-
-type AiCoach = {
-  name: string;
-  model: string[];
-};
+import type { AiCoach } from "../types";
+import { useLLMs } from "../hooks/useLLMs";
 
 export const CoachPage = () => {
   const token = useAuth().token;
@@ -21,12 +18,25 @@ export const CoachPage = () => {
     ? existingAnalyze.data
     : analyzeMutation.data;
   const coachQuota = useGetCoachQuota(token);
+  const availableLLMs = useLLMs(token);
+  const aiCoach: AiCoach[] = availableLLMs.data ?? [];
+  const availableModels = aiCoach.flatMap((coach) =>
+    coach.model.map((model) => ({
+      id: `${coach.name}:${model}`,
+      model,
+      provider: coach.name,
+    })),
+  );
+  const [selectedModelId, setSelectedModelId] = useState("");
+  const selectedModel = availableModels.find(
+    (availableModel) => availableModel.id === selectedModelId,
+  );
 
-  const aiCoach: AiCoach[] = [
-    { name: "Ollama", model: ["llama3.1:8b", "qwen:7b"] },
-  ];
-  const availableModels: string[] = aiCoach.flatMap((coach) => coach.model);
-  const [selectedModel, setSelectedModel] = useState(availableModels[0]);
+  useEffect(() => {
+    if (!availableModels.some((model) => model.id === selectedModelId)) {
+      setSelectedModelId(availableModels[0]?.id ?? "");
+    }
+  }, [availableModels, selectedModelId]);
 
   return (
     <div className="mx-auto">
@@ -48,8 +58,12 @@ export const CoachPage = () => {
             <FaRobot aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-semibold text-white">{selectedModel}</h2>
-            <p className="text-sm text-gray-500">{aiCoach[0].name}</p>
+            <h2 className="font-semibold text-white">
+              {selectedModel?.model ?? "Aucun modèle disponible"}
+            </h2>
+            <p className="text-sm text-gray-500">
+              {selectedModel?.provider ?? ""}
+            </p>
           </div>
           {coachQuota.data && (
             <div
@@ -86,17 +100,17 @@ export const CoachPage = () => {
           <label className="ml-auto flex items-center gap-2 text-sm text-gray-400">
             <span className="sr-only">Choisir un modèle</span>
             <select
-              value={selectedModel}
+              value={selectedModelId}
               onChange={(event) => {
-                setSelectedModel(event.target.value);
+                setSelectedModelId(event.target.value);
                 analyzeMutation.reset();
               }}
-              disabled={analyzeMutation.isPending}
+              disabled={analyzeMutation.isPending || availableModels.length === 0}
               className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-200 outline-none focus:border-emerald-400"
             >
               {availableModels.map((model) => (
-                <option key={model} value={model}>
-                  {model}
+                <option key={model.id} value={model.id}>
+                  {model.model} ({model.provider})
                 </option>
               ))}
             </select>
@@ -136,15 +150,16 @@ export const CoachPage = () => {
           <button
             type="button"
             onClick={() => {
-              if (token)
+              if (token && selectedModel)
                 analyzeMutation.mutate({
                   token,
-                  model: selectedModel,
-                  provider: "ollama",
+                  model: selectedModel.model,
+                  provider: selectedModel.provider,
                 }); //TEMPORARY
             }}
             disabled={
               !token ||
+              !selectedModel ||
               analyzeMutation.isPending ||
               (coachQuota.data?.remaining ?? 1) <= 0
             }

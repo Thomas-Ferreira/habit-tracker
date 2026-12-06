@@ -2,6 +2,7 @@ import { useState } from "react"
 import { habitCategoryArray, habitFrequencyArray, type HabitCategory, type HabitFrequency } from "../types"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createHabit } from "../api/habit"
+import { Select } from "../common/select"
 
 type HabitFormProps = {
   onHabitCreated: () => void,
@@ -81,32 +82,24 @@ export const HabitForm = (props: HabitFormProps) => {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-2 text-sm font-medium text-gray-200">
           Catégorie
-          <select
+          <Select
+            options={habitCategoryArray}
             value={category}
-            onChange={(e) => setCategory(e.target.value as HabitCategory)}
-            className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white outline-none transition-colors focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20"
-          >
-            {habitCategoryArray.map((categoryOption) => (
-              <option key={categoryOption} value={categoryOption}>
-                {categoryOption}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setCategory(value as HabitCategory)}
+            getOptionValue={(option) => option}
+            getOptionLabel={(option) => option}
+          />
         </label>
 
         <label className="flex flex-col gap-2 text-sm font-medium text-gray-200">
           Fréquence
-          <select
+          <Select
+            options={habitFrequencyArray}
             value={frequency}
-            onChange={(e) => setFrequency(e.target.value as HabitFrequency)}
-            className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white outline-none transition-colors focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20"
-          >
-            {habitFrequencyArray.map((frequencyOption) => (
-              <option key={frequencyOption} value={frequencyOption}>
-                {frequencyOption}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setFrequency(value as HabitFrequency)}
+            getOptionValue={(option) => option}
+            getOptionLabel={(option) => option}
+          />
         </label>
       </div>
 

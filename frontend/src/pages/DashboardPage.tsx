@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ProgressChart } from "../components/analytics/ProgressChart";
 import { StatCard } from "../components/analytics/StatCard";
 import { HabitStatsTable } from "../components/analytics/HabitStatsTable";
+import { Select } from "../common/select";
 import { useAuth } from "../hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import type { AnalyticsStats } from "../types";
@@ -74,14 +75,15 @@ export const DashboardPage = () => {
         )}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 mt-4">
           <div>
-            <select
+            <Select
+              options={["bar", "line"] as const}
               value={chartType}
-              onChange={(e) => setChartType(e.target.value as "bar" | "line")}
-              className="rounded-lg border border-gray-800 bg-gray-900 p-2 text-sm text-white"
-            >
-              <option value="bar">BarChart</option>
-              <option value="line">LineChart</option>
-            </select>
+              onChange={(value) => setChartType(value as "bar" | "line")}
+              getOptionValue={(option) => option}
+              getOptionLabel={(option) =>
+                option === "bar" ? "BarChart" : "LineChart"
+              }
+            />
             <ProgressChart
               title="Derniers 7 jours"
               data={habitLogs}

@@ -1,6 +1,7 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { Loading } from "../common/loading";
+import { Select } from "../common/select";
 import { useAuth } from "../hooks/useAuth";
 import {
   useAnalyze,
@@ -99,21 +100,19 @@ export const CoachPage = () => {
           )}
           <label className="ml-auto flex items-center gap-2 text-sm text-gray-400">
             <span className="sr-only">Choisir un modèle</span>
-            <select
+            <Select
+              options={availableModels}
               value={selectedModelId}
-              onChange={(event) => {
-                setSelectedModelId(event.target.value);
+              onChange={(value) => {
+                setSelectedModelId(value);
                 analyzeMutation.reset();
               }}
-              disabled={analyzeMutation.isPending || availableModels.length === 0}
-              className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-200 outline-none focus:border-emerald-400"
-            >
-              {availableModels.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.model} ({model.provider})
-                </option>
-              ))}
-            </select>
+              getOptionValue={(model) => model.id}
+              getOptionLabel={(model) => `${model.model} (${model.provider})`}
+              disabled={
+                analyzeMutation.isPending || availableModels.length === 0
+              }
+            />
           </label>
         </div>
 
@@ -155,7 +154,7 @@ export const CoachPage = () => {
                   token,
                   model: selectedModel.model,
                   provider: selectedModel.provider,
-                }); //TEMPORARY
+                });
             }}
             disabled={
               !token ||

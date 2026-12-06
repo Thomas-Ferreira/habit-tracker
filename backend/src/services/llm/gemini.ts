@@ -1,23 +1,21 @@
 import { GoogleGenAI } from "@google/genai";
 import { LLMProvider } from "./types";
 
-const ai = new GoogleGenAI({});
+const ai = new GoogleGenAI({ apiKey: process.env.GOOGLE_API_KEY });
 
 export const geminiProvider: LLMProvider = {
   id: "gemini",
   async generateResponse(prompt: string, model: string): Promise<string> {
-    const geminiApiKey = process.env.GEMINI_API_KEY;
-    if (!geminiApiKey) throw new Error("GEMINI_URL is not configured");
     try {
-      const res = await ai.interactions.create({
+      const res = await ai.models.generateContent({
         model: model,
-        input: prompt,
+        contents: prompt,
       });
 
-      if (!res.output_text) {
-        throw new Error(`HTTP error! status: ${res.status}`);
+      if (!res.text) {
+        throw new Error(`HTTP error! status: ${res.text}`);
       }
-      return res.output_text;
+      return res.text;
     } catch (error) {
       console.error("Error fetching Gemini response:", error);
       throw error;

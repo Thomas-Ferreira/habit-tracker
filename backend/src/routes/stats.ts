@@ -62,7 +62,7 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
       habits: habitStats,
     };
 
-    res.json(result);
+    res.json({ response: result });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: (error as Error).message });

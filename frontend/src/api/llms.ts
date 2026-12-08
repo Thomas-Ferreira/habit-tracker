@@ -1,16 +1,12 @@
 import axios from "axios";
 import type { AiCoach, ApiEnvelope } from "../types";
-import { isRecord } from "./apiUtils";
+import { assertToken, isRecord } from "./apiUtils";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 const LLMS_BASE_URL = `${API_BASE_URL}/api/llms/`;
 
 export async function getLLMS(token: string | null): Promise<AiCoach[]> {
-  if (!token) {
-    throw new Error(
-      "Une authentification est requise pour charger les modèles.",
-    );
-  }
+  assertToken(token, "charger la liste des modèles");
 
   try {
     const response = await axios.get<ApiEnvelope>(LLMS_BASE_URL, {

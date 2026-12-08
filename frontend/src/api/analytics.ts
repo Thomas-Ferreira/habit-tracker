@@ -1,6 +1,11 @@
 import axios from "axios";
 import type { AnalyticsStats, ApiEnvelope } from "../types";
-import { isHabitStats, isOverAllStats, isRecord } from "./apiUtils";
+import {
+  assertToken,
+  isHabitStats,
+  isOverAllStats,
+  isRecord,
+} from "./apiUtils";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 const ANALYTICS_BASE_URL = `${API_BASE_URL}/api/analytics`;
@@ -8,11 +13,8 @@ const ANALYTICS_BASE_URL = `${API_BASE_URL}/api/analytics`;
 export async function fetchAnalytics(
   token: string | null,
 ): Promise<AnalyticsStats> {
-  if (!token) {
-    throw new Error(
-      "Une authentification est requise pour charger les modèles.",
-    );
-  }
+  assertToken(token, "charger les statistiques");
+
   try {
     const response = await axios.get<ApiEnvelope>(ANALYTICS_BASE_URL, {
       headers: { Authorization: `Bearer ${token}` },

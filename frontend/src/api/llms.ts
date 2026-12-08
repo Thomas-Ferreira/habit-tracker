@@ -1,34 +1,70 @@
 import axios from "axios";
-import type { AiCoach } from "../types";
+import type { AiCoach, ApiEnvelope } from "../types";
+import { isRecord } from "./apiUtils";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 const LLMS_BASE_URL = `${API_BASE_URL}/api/llms/`;
 
-export async function getLLMS(token: string | null): Promise<AiCoach[] | null> {
-  const response = await axios.get<{ response: unknown } | null>(
-    `${LLMS_BASE_URL}`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  );
-  if (typeof response !== "object") return [];
-  if (!response.data) return [];
-  const temporaryData = response.data.response;
-  if (!temporaryData) return [];
-  if (!Array.isArray(temporaryData)) return [];
-  for (const element of temporaryData) {
-    if (typeof element !== "object") return [];
-    if (!element.provider) return [];
-    if (!element.model) return [];
+export async function getLLMS(token: string | null): Promise<AiCoach[]> {
+  if (!token) {
+    throw new Error(
+      "Une authentification est requise pour charger les modèles.",
+    );
   }
-  const result: AiCoach[] = [];
-  temporaryData.forEach((t) => {
-    let provider = result.find((entry) => entry.name === t.provider);
-    if (!provider) {
-      provider = { name: t.provider, model: [] };
-      result.push(provider);
+
+  try {
+    const response = await axios.get<ApiEnvelope>(LLMS_BASE_URL, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = response.data;
+    if (!isRecord(data) || !Array.isArray(data.response)) {
+      throw new Error(
+        "La réponse du serveur pour la liste des modèles est invalide.",
+      );
     }
-    if (!provider.model.includes(t.model)) provider.model.push(t.model);
-  });
-  return result;
+
+    const entries = data.response.map((element, index) => {
+      if (
+        !isRecord(element) ||
+        typeof element.provider !== "string" ||
+        element.provider.trim() === "" ||
+        typeof element.model !== "string" ||
+        element.model.trim() === ""
+      ) {
+        throw new Error(
+          `L’entrée ${index + 1} de la liste des modèles est invalide.`,
+        );
+      }
+
+      return {
+        provider: element.provider.trim(),
+        model: element.model.trim(),
+      };
+    });
+
+    const result: AiCoach[] = [];
+    entries.forEach(({ provider: providerName, model }) => {
+      let provider = result.find((entry) => entry.name === providerName);
+      if (!provider) {
+        provider = { name: providerName, model: [] };
+        result.push(provider);
+      }
+      if (!provider.model.includes(model)) provider.model.push(model);
+    });
+
+    return result;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const errorData: unknown = error.response?.data;
+      const apiMessage =
+        isRecord(errorData) && typeof errorData.error === "string"
+          ? errorData.error
+          : undefined;
+      throw new Error(
+        apiMessage ?? "Impossible de récupérer la liste des modèles.",
+        { cause: error },
+      );
+    }
+    throw error;
+  }
 }

@@ -54,3 +54,7 @@ export type AiCoach = {
   name: string;
   model: string[];
 };
+
+export type ApiEnvelope = {
+  response: unknown;
+};

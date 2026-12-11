@@ -57,30 +57,43 @@ function calculateSignature(
   return createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
 }
 
-async function reserveCoachQuota(
+function getCoachQuotaLimit(): number {
+  const configuredLimit = Number(process.env.MAX_ANALYSIS);
+  return Number.isInteger(configuredLimit) && configuredLimit > 0
+    ? configuredLimit
+    : 3;
+}
+
+async function canGenerateCoachAnalysis(
   userId: string,
   day: string,
 ): Promise<boolean> {
-  const configuredLimit = Number(process.env.MAX_ANALYSIS);
-  const limit =
-    Number.isInteger(configuredLimit) && configuredLimit > 0
-      ? configuredLimit
-      : 3;
+  const quota = await CoachQuota.findOne({ userId, day });
+  return (quota?.count ?? 0) < getCoachQuotaLimit();
+}
+
+async function incrementCoachQuota(
+  userId: string,
+  day: string,
+): Promise<boolean> {
+  const limit = getCoachQuotaLimit();
+  const filter = { userId, day, count: { $lt: limit } };
+
   try {
-    await CoachQuota.updateOne(
-      { userId, day },
-      { $setOnInsert: { count: 0 } },
-      { upsert: true },
-    );
     const updated = await CoachQuota.findOneAndUpdate(
-      { userId, day, count: { $lt: limit } },
+      filter,
+      { $inc: { count: 1 } },
+      { returnDocument: "after", upsert: true },
+    );
+    return updated !== null;
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+    const updated = await CoachQuota.findOneAndUpdate(
+      filter,
       { $inc: { count: 1 } },
       { returnDocument: "after" },
     );
-    return updated != null;
-  } catch (error) {
-    if ((error as { code?: number }).code === 11000) return false;
-    throw error;
+    return updated !== null;
   }
 }
 
@@ -109,7 +122,7 @@ export async function generateCoachAnalysis(
   }
 
   const day = new Date().toISOString().slice(0, 10);
-  if (!(await reserveCoachQuota(userId, day))) {
+  if (!(await canGenerateCoachAnalysis(userId, day))) {
     return { status: "quota_exceeded" };
   }
 
@@ -122,6 +135,9 @@ export async function generateCoachAnalysis(
     providerId,
     model,
   ).generateResponse(prompt, model);
+  if (!(await incrementCoachQuota(userId, day))) {
+    return { status: "quota_exceeded" };
+  }
 
   if (cachedAnalysis) {
     await CoachAnalysis.updateOne(

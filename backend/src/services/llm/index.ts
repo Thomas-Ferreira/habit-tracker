@@ -3,9 +3,10 @@ import { ollamaProvider } from "./ollma";
 import type { AvailableLLMs, LLMProvider } from "./types";
 
 export const llms: AvailableLLMs[] = [
-  { provider: "gemini", model: "gemini-4-hydrogen" },
+  { provider: "gemini", model: "gemini-3.5-flash-lite" },
   { provider: "ollama", model: "qwen:7b" },
   { provider: "ollama", model: "llama3.1:8b" },
+  { provider: "gemini", model: "gemini-2.5-flash" }, //use for error
 ];
 
 const providers = new Map<string, LLMProvider>([

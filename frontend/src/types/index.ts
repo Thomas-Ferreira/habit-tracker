@@ -58,3 +58,9 @@ export type AiCoach = {
 export type ApiEnvelope = {
   response: unknown;
 };
+
+export type LLMModelOption = {
+  id: string;
+  model: string;
+  provider: string;
+};

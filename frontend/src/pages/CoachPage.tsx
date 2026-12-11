@@ -1,15 +1,15 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loading } from "../common/loading";
-import { Select } from "../common/select";
 import { useAuth } from "../hooks/useAuth";
 import {
   useAnalyze,
   useGetAnalyze,
   useGetCoachQuota,
 } from "../hooks/useAnalyze";
-import type { AiCoach } from "../types";
+import type { LLMModelOption } from "../types";
 import { useLLMs } from "../hooks/useLLMs";
+import { CoachToolbar } from "../components/coach/CoachToolbar";
 
 export const CoachPage = () => {
   const token = useAuth().token;
@@ -20,16 +20,20 @@ export const CoachPage = () => {
     : analyzeMutation.data;
   const coachQuota = useGetCoachQuota(token);
   const availableLLMs = useLLMs(token);
-  const aiCoach: AiCoach[] = availableLLMs.data ?? [];
-  const availableModels = aiCoach.flatMap((coach) =>
-    coach.model.map((model) => ({
-      id: `${coach.name}:${model}`,
-      model,
-      provider: coach.name,
-    })),
+  const aiCoach = availableLLMs.data ?? [];
+  const availableModels = useMemo<LLMModelOption[]>(
+    () =>
+      aiCoach.flatMap((coach) =>
+        coach.model.map((model) => ({
+          id: `${coach.name}:${model}`,
+          model,
+          provider: coach.name,
+        })),
+      ),
+    [aiCoach],
   );
   const [selectedModelId, setSelectedModelId] = useState("");
-  const selectedModel = availableModels.find(
+  const selectedModel: LLMModelOption | undefined = availableModels.find(
     (availableModel) => availableModel.id === selectedModelId,
   );
 
@@ -54,67 +58,16 @@ export const CoachPage = () => {
       </header>
 
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
-        <div className="flex flex-wrap items-center gap-3 border-b border-gray-800 px-5 py-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-400">
-            <FaRobot aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-semibold text-white">
-              {selectedModel?.model ?? "Aucun modèle disponible"}
-            </h2>
-            <p className="text-sm text-gray-500">
-              {selectedModel?.provider ?? ""}
-            </p>
-          </div>
-          {coachQuota.data && (
-            <div
-              role="status"
-              aria-live="polite"
-              aria-label={`Quota quotidien : ${coachQuota.data.remaining} analyse${coachQuota.data.remaining === 1 ? "" : "s"} restante${coachQuota.data.remaining === 1 ? "" : "s"} sur ${coachQuota.data.limit}`}
-              className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
-                coachQuota.data.remaining > 0
-                  ? "border-emerald-400/20 bg-emerald-400/5"
-                  : "border-red-400/20 bg-red-400/5"
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  coachQuota.data.remaining > 0
-                    ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.65)]"
-                    : "bg-red-400"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="flex flex-col leading-tight">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                  Quota quotidien
-                </span>
-                <span className="text-sm font-semibold text-white">
-                  {coachQuota.data.remaining}
-                  <span className="font-normal text-gray-400">
-                    {` / ${coachQuota.data.limit} restantes`}
-                  </span>
-                </span>
-              </span>
-            </div>
-          )}
-          <label className="ml-auto flex items-center gap-2 text-sm text-gray-400">
-            <span className="sr-only">Choisir un modèle</span>
-            <Select
-              options={availableModels}
-              value={selectedModelId}
-              onChange={(value) => {
-                setSelectedModelId(value);
-                analyzeMutation.reset();
-              }}
-              getOptionValue={(model) => model.id}
-              getOptionLabel={(model) => `${model.model} (${model.provider})`}
-              disabled={
-                analyzeMutation.isPending || availableModels.length === 0
-              }
-            />
-          </label>
-        </div>
+        <CoachToolbar
+          models={availableModels}
+          selectedModel={selectedModel}
+          onModelChange={(modelId) => {
+            setSelectedModelId(modelId);
+            analyzeMutation.reset();
+          }}
+          quota={coachQuota.data ?? null}
+          disabled={availableLLMs.isLoading || analyzeMutation.isPending}
+        />
 
         <div className="min-h-64 px-5 py-8 md:px-8">
           <div className="flex max-w-2xl items-start gap-3">

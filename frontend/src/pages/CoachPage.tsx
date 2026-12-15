@@ -1,6 +1,7 @@
 import { FaChartLine, FaRobot } from "react-icons/fa";
 import { useEffect, useMemo, useState } from "react";
 import { Loading } from "../common/loading";
+import { Button } from "../common/button";
 import { useAuth } from "../hooks/useAuth";
 import {
   useAnalyze,
@@ -99,7 +100,7 @@ export const CoachPage = () => {
         </div>
 
         <div className="border-t border-gray-800 p-5 md:px-8">
-          <button
+          <Button
             type="button"
             onClick={() => {
               if (token && selectedModel)
@@ -115,13 +116,14 @@ export const CoachPage = () => {
               analyzeMutation.isPending ||
               (coachQuota.data?.remaining ?? 1) <= 0
             }
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-gray-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            size="lg"
+            className="w-full sm:w-auto"
           >
             <FaChartLine aria-hidden="true" />
             {analyzeMutation.isPending
               ? "Analyse en cours…"
               : "Analyser mes habitudes"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

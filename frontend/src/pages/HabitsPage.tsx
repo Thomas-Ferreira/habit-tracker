@@ -2,6 +2,7 @@ import { HabitList } from "../components/HabitList"
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { HabitForm } from "../components/HabitForm";
+import { Button } from "../common/button";
 
 export const HabitsPage = () => {
   const token = useAuth().token
@@ -17,15 +18,15 @@ export const HabitsPage = () => {
     } else {
       return (
         <div>
-          <button
+          <Button
             onClick={() => setDisplayForm(true)}
             type="button"
             aria-label="Ajouter une habitude"
-            className="group inline-flex items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-500 px-4 py-3 text-sm font-semibold text-gray-950 shadow-lg shadow-emerald-950/30 transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-400 hover:shadow-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+            className="group shadow-lg shadow-emerald-950/30 transition-all hover:-translate-y-0.5 hover:shadow-emerald-500/20"
           >
             <span aria-hidden="true" className="text-xl leading-none transition-transform group-hover:rotate-90">+</span>
             <span>Ajouter une habitude</span>
-          </button>
+          </Button>
         </div>
       );
     }

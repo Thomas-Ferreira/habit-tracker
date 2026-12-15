@@ -3,6 +3,7 @@ import { habitCategoryArray, habitFrequencyArray, type HabitCategory, type Habit
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createHabit } from "../api/habit"
 import { Select } from "../common/select"
+import { Button } from "../common/button"
 
 type HabitFormProps = {
   onHabitCreated: () => void,
@@ -103,13 +104,14 @@ export const HabitForm = (props: HabitFormProps) => {
         </label>
       </div>
 
-      <button
+      <Button
         type="submit"
         disabled={createHabitMutation.isPending}
-        className="mt-1 inline-flex items-center justify-center rounded-md border border-emerald-400/40 bg-emerald-500 px-4 py-3 text-sm font-semibold text-gray-950 transition-colors hover:border-emerald-300 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900 disabled:cursor-not-allowed disabled:opacity-60"
+        size="md"
+        className="mt-1"
       >
         {createHabitMutation.isPending ? 'Création...' : 'Créer l’habitude'}
-      </button>
+      </Button>
     </form>
   );
 }

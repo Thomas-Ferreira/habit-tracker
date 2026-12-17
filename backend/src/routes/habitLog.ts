@@ -4,6 +4,7 @@ import HabitLog, { CreateHabitLogRequest } from "../models/HabitLog";
 import mongoose from "mongoose";
 import Habit from "../models/Habit";
 import { parseQueryDate } from "../utils/date";
+import { sendApiError } from "../utils/apiResponse";
 
 type HabitLogRequest = AuthRequest<{}, {}, CreateHabitLogRequest>;
 
@@ -12,7 +13,7 @@ const router: Router = express.Router();
 // GET HABITLOGS
 router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.user) return res.status(400).json({ error: "login required" });
+    if (!req.user) return sendApiError(res, 401, "authentication_required", "Login required");
     const userId = req.user.id;
     const { startDate, endDate, habitId } = req.query as {
       startDate?: string;
@@ -21,9 +22,7 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     };
 
     if ((startDate && !endDate) || (!startDate && endDate)) {
-      return res
-        .status(400)
-        .json({ error: "startDate and endDate are required together" });
+      return sendApiError(res, 400, "date_range_required", "startDate and endDate are required together");
     }
 
     const today = new Date();
@@ -36,19 +35,15 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     const end = endDate ? parseQueryDate(endDate) : todayDate;
 
     if (!start || !end) {
-      return res
-        .status(400)
-        .json({ error: "startDate and endDate must be valid dates" });
+      return sendApiError(res, 400, "invalid_date_range", "startDate and endDate must be valid dates");
     }
 
     if (start > end) {
-      return res
-        .status(400)
-        .json({ error: "startDate must be before or equal to endDate" });
+      return sendApiError(res, 400, "invalid_date_range", "startDate must be before or equal to endDate");
     }
 
     if (habitId && !mongoose.Types.ObjectId.isValid(habitId)) {
-      return res.status(400).json({ error: "habitId must be a valid id" });
+      return sendApiError(res, 400, "invalid_habit_id", "habitId must be a valid id");
     }
 
     const startOfDay = new Date(start);
@@ -66,10 +61,10 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     if (habitId) filter.habitId = new mongoose.Types.ObjectId(habitId);
 
     const habitLogs = await HabitLog.find(filter);
-    res.json(habitLogs);
+    res.json({ response: habitLogs });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: (error as Error).message });
+    res.status(500).json({ error: { code: "habit_logs_lookup_failed", message: (error as Error).message } });
   }
 });
 
@@ -79,16 +74,16 @@ router.post(
   authenticateToken,
   async (req: HabitLogRequest, res: Response) => {
     try {
-      if (!req.user) return res.status(400).json({ error: "login required" });
+      if (!req.user) return sendApiError(res, 401, "authentication_required", "Login required");
       const userId = req.user.id;
 
       const { completed, habitId } = req.body;
       if (!habitId || !mongoose.Types.ObjectId.isValid(habitId)) {
-        return res.status(400).json({ error: "habitId must be a valid id" });
+        return sendApiError(res, 400, "invalid_habit_id", "habitId must be a valid id");
       }
 
       if (typeof completed !== "boolean") {
-        return res.status(400).json({ error: "completed must be a boolean" });
+        return sendApiError(res, 400, "invalid_completed_value", "completed must be a boolean");
       }
 
       const habit = await Habit.findOne({
@@ -97,7 +92,7 @@ router.post(
       });
 
       if (!habit) {
-        return res.status(404).json({ error: "Habit not found" });
+        return sendApiError(res, 404, "habit_not_found", "Habit not found");
       }
 
       const today = new Date();
@@ -125,22 +120,16 @@ router.post(
         existingHabitLog.completed = completed;
         await existingHabitLog.save();
 
-        return res.json({
-          message: "habitLog updated successfully",
-          habitLog: existingHabitLog,
-        });
+        return res.json({ response: existingHabitLog });
       }
 
       const habitLog = new HabitLog({ completed, habitId, userId, date });
       await habitLog.save();
 
-      res.status(201).json({
-        message: "habitLog created successfully",
-        habitLog,
-      });
+      res.status(201).json({ response: habitLog });
     } catch (error) {
       console.error(error);
-      res.status(500).json({ error: (error as Error).message });
+      res.status(500).json({ error: { code: "habit_log_write_failed", message: (error as Error).message } });
     }
   },
 );

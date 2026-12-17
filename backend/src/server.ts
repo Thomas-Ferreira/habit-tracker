@@ -8,6 +8,7 @@ import habitLogRoutes from "./routes/habitLog";
 import stats from "./routes/stats";
 import coachRoute from "./routes/coach";
 import llmsRoute from "./routes/aiModels";
+import { sendApiError } from "./utils/apiResponse";
 
 dotenv.config();
 
@@ -25,9 +26,15 @@ mongoose
 
 // Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/habits", habitRoutes);
+app.use("/api/habit-logs", habitLogRoutes);
+app.use("/api/analytics", stats);
+app.use("/api/coach", coachRoute);
+app.use("/api/ai-models", llmsRoute);
+
+// Legacy route aliases
 app.use("/api/habit", habitRoutes);
 app.use("/api/habit-log", habitLogRoutes);
-app.use("/api/analytics", stats);
 app.use("/api/analyze/coach", coachRoute);
 app.use("/api/llms", llmsRoute);
 
@@ -39,7 +46,7 @@ app.get("/api/health", (req: Request, res: Response) => {
 // Error handling
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   console.error(err.stack);
-  res.status(500).json({ error: "Something went wrong" });
+  sendApiError(res, 500, "internal_server_error", "Something went wrong");
 });
 
 const PORT = process.env.PORT || 5001;

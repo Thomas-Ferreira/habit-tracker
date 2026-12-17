@@ -11,25 +11,22 @@ import {
   countCompletedHabitPeriods,
 } from "../utils/habitStats";
 import { HabitStat, AnalyticsStats } from "../models/Stat";
+import { sendApiError } from "../utils/apiResponse";
 
 const router: Router = express.Router();
 
 //GET STATS
 router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.user) return res.status(400).json({ error: "login required" });
+    if (!req.user) return sendApiError(res, 401, "authentication_required", "Login required");
     const userId = req.user.id;
 
     const dateRange = getDateRange(req.query.startDate, req.query.endDate);
     if ("error" in dateRange && dateRange.error === "invalid-date") {
-      return res.status(400).json({
-        error: "startDate and endDate must be single valid date strings",
-      });
+      return sendApiError(res, 400, "invalid_date_range", "startDate and endDate must be single valid date strings");
     }
     if ("error" in dateRange) {
-      return res
-        .status(400)
-        .json({ error: "startDate must be before or equal to endDate" });
+      return sendApiError(res, 400, "invalid_date_range", "startDate must be before or equal to endDate");
     }
     const { start, end, endExclusive } = dateRange;
 
@@ -65,7 +62,7 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     res.json({ response: result });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: (error as Error).message });
+    res.status(500).json({ error: { code: "analytics_lookup_failed", message: (error as Error).message } });
   }
 });
 
@@ -75,20 +72,16 @@ router.get(
   authenticateToken,
   async (req: AuthRequest, res: Response) => {
     try {
-      if (!req.user) return res.status(400).json({ error: "login required" });
+      if (!req.user) return sendApiError(res, 401, "authentication_required", "Login required");
       const userId = req.user.id;
       const habitId = req.params.habitId;
 
       const dateRange = getDateRange(req.query.startDate, req.query.endDate);
       if ("error" in dateRange && dateRange.error === "invalid-date") {
-        return res.status(400).json({
-          error: "startDate and endDate must be single valid date strings",
-        });
+        return sendApiError(res, 400, "invalid_date_range", "startDate and endDate must be single valid date strings");
       }
       if ("error" in dateRange) {
-        return res
-          .status(400)
-          .json({ error: "startDate must be before or equal to endDate" });
+        return sendApiError(res, 400, "invalid_date_range", "startDate must be before or equal to endDate");
       }
       const { start, end, endExclusive } = dateRange;
 
@@ -99,9 +92,9 @@ router.get(
       };
       const habitLogs = await HabitLog.find(filter);
       const habit = await Habit.findById(habitId);
-      if (!habit) return res.status(404).json({ error: "Habit not found" });
+      if (!habit) return sendApiError(res, 404, "habit_not_found", "Habit not found");
       if (habit.userId.toString() !== userId.toString())
-        return res.status(403).json({ error: "Unauthorized" });
+        return sendApiError(res, 403, "forbidden", "Unauthorized");
 
       const logs: IHabitLog[] = habitLogs.filter(
         (log) => log.habitId.toString() === habit._id.toString(),
@@ -124,10 +117,10 @@ router.get(
         streak,
       };
 
-      res.json({ result });
+      res.json({ response: result });
     } catch (error) {
       console.error(error);
-      res.status(500).json({ error: (error as Error).message });
+      res.status(500).json({ error: { code: "habit_analytics_lookup_failed", message: (error as Error).message } });
     }
   },
 );

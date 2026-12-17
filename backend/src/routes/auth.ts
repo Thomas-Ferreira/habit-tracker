@@ -1,6 +1,7 @@
 import express, { Router, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
+import { sendApiError } from '../utils/apiResponse';
 
 const router: Router = express.Router();
 
@@ -15,12 +16,12 @@ router.post("/signup", async (req: Request<{}, {}, SignupRequest>, res: Response
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password required' });
+      return sendApiError(res, 400, 'credentials_required', 'Email and password are required');
     }
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(409).json({ error: 'User already exists' });
+      return sendApiError(res, 409, 'user_already_exists', 'User already exists');
     }
 
     const user = new User({ email, password });
@@ -33,13 +34,14 @@ router.post("/signup", async (req: Request<{}, {}, SignupRequest>, res: Response
     );
 
     res.status(201).json({
-      message: 'User created successfully',
-      token,
-      user: { id: user._id, email: user.email }
+      response: {
+        token,
+        user: { id: user._id, email: user.email }
+      }
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: (error as Error).message });
+    sendApiError(res, 500, 'signup_failed', 'Unable to create account');
   }
 })
 
@@ -49,17 +51,17 @@ router.post('/login', async (req: Request<{}, {}, SignupRequest>, res: Response)
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password required' });
+      return sendApiError(res, 400, 'credentials_required', 'Email and password are required');
     }
 
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return sendApiError(res, 401, 'invalid_credentials', 'Invalid credentials');
     }
 
     const isValid = await user.comparePassword(password);
     if (!isValid) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      return sendApiError(res, 401, 'invalid_credentials', 'Invalid credentials');
     }
 
     const token = jwt.sign(
@@ -69,13 +71,14 @@ router.post('/login', async (req: Request<{}, {}, SignupRequest>, res: Response)
     );
 
     res.json({
-      message: 'Login successful',
-      token,
-      user: { id: user._id, email: user.email }
+      response: {
+        token,
+        user: { id: user._id, email: user.email }
+      }
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: (error as Error).message });
+    sendApiError(res, 500, 'login_failed', 'Unable to log in');
   }
 });
 

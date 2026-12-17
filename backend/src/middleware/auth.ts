@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { sendApiError } from '../utils/apiResponse';
 
 export interface AuthRequest<P = any, ResBody = any, ReqBody = any>
   extends Request<P, ResBody, ReqBody> {
@@ -10,10 +11,10 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
-  if (!token) return res.status(401).json({ error: 'No token provided' });
+  if (!token) return sendApiError(res, 401, 'authentication_required', 'No token provided');
 
   jwt.verify(token, process.env.JWT_SECRET || '', (err, user) => {
-    if (err) return res.status(403).json({ error: 'Invalid token' });
+    if (err) return sendApiError(res, 403, 'invalid_token', 'Invalid token');
     req.user = user as { id: string; email: string };
     next();
   });

@@ -41,11 +41,13 @@ export async function fetchAnalytics(
     if (axios.isAxiosError(error)) {
       const errorData: unknown = error.response?.data;
       const apiMessage =
-        isRecord(errorData) && typeof errorData.error === "string"
-          ? errorData.error
+        isRecord(errorData) &&
+        isRecord(errorData.error) &&
+        typeof errorData.error.message === "string"
+          ? errorData.error.message
           : undefined;
       throw new Error(
-        apiMessage ?? "Impossible de récupérer la liste des modèles.",
+        apiMessage ?? "Impossible de récupérer les statistiques.",
         { cause: error },
       );
     }

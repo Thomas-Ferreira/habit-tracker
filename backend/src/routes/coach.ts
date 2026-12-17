@@ -7,61 +7,91 @@ import {
 } from "../services/llm";
 import CoachAnalysis from "../models/CoachAnalysis";
 import CoachQuota from "../models/CoachQuota";
+import { sendApiError } from "../utils/apiResponse";
 
 const router: Router = express.Router();
 
-router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
+const createAnalysis = async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.user) return res.status(400).json({ error: "login required" });
+    if (!req.user)
+      return sendApiError(res, 401, "authentication_required", "Login required");
 
-    const { model: modelQuery, provider: providerQuery } = req.query;
-    if (typeof modelQuery !== "string" || typeof providerQuery !== "string") {
-      return res
-        .status(400)
-        .json({ error: "provider and model must be strings" });
+    const body: unknown = req.body;
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body)
+    ) {
+      return sendApiError(
+        res,
+        400,
+        "invalid_model_selection",
+        "Provider and model must be provided in the request body",
+      );
     }
-    const model = modelQuery.trim();
-    const providerId = providerQuery.trim();
-    if (!model || !providerId) {
-      return res
-        .status(400)
-        .json({ error: "you must provide model and provider" });
+
+    const { model, provider } = body as {
+      model?: unknown;
+      provider?: unknown;
+    };
+    if (
+      typeof model !== "string" ||
+      typeof provider !== "string" ||
+      model.trim() === "" ||
+      provider.trim() === ""
+    ) {
+      return sendApiError(
+        res,
+        400,
+        "invalid_model_selection",
+        "Provider and model must be non-empty strings",
+      );
     }
+    const modelId = model.trim();
+    const providerId = provider.trim();
 
     try {
-      getLLMProviderAndModel(providerId, model);
+      getLLMProviderAndModel(providerId, modelId);
     } catch (error) {
       if (error instanceof LLMSelectionError) {
-        return res.status(400).json({
-          error: error.code,
-          message: error.message,
-        });
+        return sendApiError(res, 400, error.code, error.message);
       }
       throw error;
     }
 
-    const result = await generateCoachAnalysis(req.user.id, providerId, model);
+    const result = await generateCoachAnalysis(req.user.id, providerId, modelId);
 
     if (result.status === "no_habits") {
-      return res.status(400).json({ error: "No habits found" });
+      return sendApiError(res, 400, "no_habits", "No habits found");
     }
     if (result.status === "quota_exceeded") {
-      return res.status(429).json({
-        error: "Quota d'analyses atteint pour aujourd'hui",
-        remaining: 0,
-      });
+      return sendApiError(
+        res,
+        429,
+        "quota_exceeded",
+        "Daily analysis quota reached",
+      );
     }
 
     return res.json({ response: result.response });
   } catch (error) {
     console.error("Coach analysis request failed:", error);
-    return res.status(502).json({ error: "Unable to get an AI response" });
+    return sendApiError(
+      res,
+      502,
+      "ai_generation_failed",
+      "Unable to get an AI response",
+    );
   }
-});
+};
 
-router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
+const getLatestAnalysis = async (
+  req: AuthRequest,
+  res: Response,
+) => {
   try {
-    if (!req.user) return res.status(400).json({ error: "login required" });
+    if (!req.user)
+      return sendApiError(res, 401, "authentication_required", "Login required");
 
     const result = await CoachAnalysis.findOne({ userId: req.user.id });
     if (!result) return res.status(204).end();
@@ -72,16 +102,35 @@ router.get("/", authenticateToken, async (req: AuthRequest, res: Response) => {
     return res.json({ response: result.analysis });
   } catch (error) {
     console.error("Saved coach analysis lookup failed:", error);
-    return res.status(500).json({ error: "Unable to get saved analysis" });
+    return sendApiError(
+      res,
+      500,
+      "analysis_lookup_failed",
+      "Unable to get saved analysis",
+    );
   }
+};
+
+router.post("/analysis", authenticateToken, createAnalysis);
+router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
+  if (
+    (!req.body || Object.keys(req.body).length === 0) &&
+    req.query.model &&
+    req.query.provider
+  ) {
+    req.body = { model: req.query.model, provider: req.query.provider };
+  }
+  return createAnalysis(req, res);
 });
+router.get(["/analysis", "/"], authenticateToken, getLatestAnalysis);
 
 router.get(
   "/quota",
   authenticateToken,
   async (req: AuthRequest, res: Response) => {
     try {
-      if (!req.user) return res.status(400).json({ error: "login required" });
+      if (!req.user)
+        return sendApiError(res, 401, "authentication_required", "Login required");
 
       const configuredLimit = Number(process.env.MAX_ANALYSIS);
       const limit =
@@ -110,7 +159,12 @@ router.get(
       });
     } catch (error) {
       console.error("Saved coach analysis quota check failed:", error);
-      return res.status(500).json({ error: "Unable to retrive quota" });
+      return sendApiError(
+        res,
+        500,
+        "quota_lookup_failed",
+        "Unable to retrieve quota",
+      );
     }
   },
 );

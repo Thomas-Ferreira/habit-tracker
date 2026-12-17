@@ -3,7 +3,7 @@ import type { AiCoach, ApiEnvelope } from "../types";
 import { assertToken, isRecord } from "./apiUtils";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
-const LLMS_BASE_URL = `${API_BASE_URL}/api/llms/`;
+const LLMS_BASE_URL = `${API_BASE_URL}/api/ai-models`;
 
 export async function getLLMS(token: string | null): Promise<AiCoach[]> {
   assertToken(token, "charger la liste des modèles");
@@ -53,8 +53,9 @@ export async function getLLMS(token: string | null): Promise<AiCoach[]> {
     if (axios.isAxiosError(error)) {
       const errorData: unknown = error.response?.data;
       const apiMessage =
-        isRecord(errorData) && typeof errorData.error === "string"
-          ? errorData.error
+        isRecord(errorData) && isRecord(errorData.error) &&
+        typeof errorData.error.message === "string"
+          ? errorData.error.message
           : undefined;
       throw new Error(
         apiMessage ?? "Impossible de récupérer la liste des modèles.",

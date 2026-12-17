@@ -88,15 +88,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         { email, password }
       );
 
-      const newToken = response.data.token;
-      const newUser = response.data.user;
+      const newToken = response.data.response.token;
+      const newUser = response.data.response.user;
 
       setToken(newToken);
       setUser(newUser);
       localStorage.setItem('token', newToken);
     } catch (err) {
-      const error = err as AxiosError<{ error: string }>;
-      const errorMsg = error.response?.data?.error || 'Login failed';
+      const error = err as AxiosError<{ error?: { message?: string } }>;
+      const errorMsg = error.response?.data?.error?.message || 'Login failed';
       setError(errorMsg);
       throw new Error(errorMsg);
     } finally {
@@ -114,15 +114,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
         { email, password }
       );
 
-      const newToken = response.data.token;
-      const newUser = response.data.user;
+      const newToken = response.data.response.token;
+      const newUser = response.data.response.user;
 
       setToken(newToken);
       setUser(newUser);
       localStorage.setItem('token', newToken);
     } catch (err) {
-      const error = err as AxiosError<{ error: string }>;
-      const errorMsg = error.response?.data?.error || 'Signup failed';
+      const error = err as AxiosError<{ error?: { message?: string } }>;
+      const errorMsg = error.response?.data?.error?.message || 'Signup failed';
       setError(errorMsg);
       throw new Error(errorMsg);
     } finally {

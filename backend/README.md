@@ -24,8 +24,6 @@ API REST Express avec MongoDB/Mongoose. Les routes protégées attendent un toke
 
 Les réponses JSON utilisent `{ "response": ... }`. Les erreurs utilisent `{ "error": { "code": "...", "message": "..." } }`. La création d’une ressource renvoie `201`; une suppression réussie ou une analyse absente peut renvoyer `204` sans corps.
 
-Les anciens chemins `/api/habit`, `/api/habit-log`, `/api/analyze/coach` et `/api/llms` restent disponibles comme alias. L’ancien `POST /api/analyze/coach` accepte aussi `provider` et `model` en query string; les nouvelles requêtes doivent utiliser le corps JSON.
-
 ## Configuration et commandes
 
 Variables d’environnement utilisées : `PORT` (5001 par défaut), `MONGODB_URI`, `JWT_SECRET`, `MAX_ANALYSIS` (3 par défaut), `OLLAMA_URL` et `GEMINI_API_KEY`.

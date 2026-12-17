@@ -112,17 +112,7 @@ const getLatestAnalysis = async (
 };
 
 router.post("/analysis", authenticateToken, createAnalysis);
-router.post("/", authenticateToken, async (req: AuthRequest, res: Response) => {
-  if (
-    (!req.body || Object.keys(req.body).length === 0) &&
-    req.query.model &&
-    req.query.provider
-  ) {
-    req.body = { model: req.query.model, provider: req.query.provider };
-  }
-  return createAnalysis(req, res);
-});
-router.get(["/analysis", "/"], authenticateToken, getLatestAnalysis);
+router.get("/analysis", authenticateToken, getLatestAnalysis);
 
 router.get(
   "/quota",

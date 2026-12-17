@@ -32,12 +32,6 @@ app.use("/api/analytics", stats);
 app.use("/api/coach", coachRoute);
 app.use("/api/ai-models", llmsRoute);
 
-// Legacy route aliases
-app.use("/api/habit", habitRoutes);
-app.use("/api/habit-log", habitLogRoutes);
-app.use("/api/analyze/coach", coachRoute);
-app.use("/api/llms", llmsRoute);
-
 // Test route
 app.get("/api/health", (req: Request, res: Response) => {
   res.json({ status: "Server is running ✅" });

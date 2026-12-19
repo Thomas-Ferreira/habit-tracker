@@ -4,7 +4,7 @@ import CoachQuota from "../models/CoachQuota";
 import Habit from "../models/Habit";
 import HabitLog from "../models/HabitLog";
 import type { AnalyticsStats } from "../models/Stat";
-import { getDateRange } from "../utils/dateRange";
+import { getDateRange, getPreviousWeekRange } from "../utils/dateRange";
 import { buildCoachPrompt } from "../utils/buildCoachPrompt";
 import {
   calculateHabitStats,
@@ -12,6 +12,7 @@ import {
   calculateStreak,
 } from "../utils/habitStats";
 import { getLLMProviderAndModel } from "./llm";
+import CoachWeekly from "../models/CoachWeekly";
 
 export type CoachAnalysisResult =
   | { status: "ok"; response: string }
@@ -148,6 +149,65 @@ export async function generateCoachAnalysis(
     await CoachAnalysis.create({
       userId,
       analysis: response,
+      statSignature,
+      createdAt: Date.now(),
+    });
+  }
+
+  return { status: "ok", response };
+}
+
+export async function generateCoachWeekly(
+  userId: string,
+  providerId: string,
+  model: string,
+): Promise<CoachAnalysisResult> {
+  const dateRange = getPreviousWeekRange();
+  if ("error" in dateRange) {
+    throw new Error("Unable to create the default date range");
+  }
+  const { start, end, endExclusive } = dateRange;
+
+  const [habits, logs] = await Promise.all([
+    Habit.find({ userId }),
+    HabitLog.find({ userId, date: { $gte: start, $lt: endExclusive } }),
+  ]);
+  if (habits.length === 0) return { status: "no_habits" };
+
+  const stats = calculatePromptStats(habits, logs, start, end);
+  const statSignature = calculateSignature(stats, providerId, model);
+  const cachedWeekly = await CoachWeekly.findOne({ userId });
+  if (cachedWeekly?.statSignature === statSignature) {
+    return { status: "ok", response: cachedWeekly.weekly };
+  }
+
+  const day = new Date().toISOString().slice(0, 10);
+  if (!(await canGenerateCoachAnalysis(userId, day))) {
+    return { status: "quota_exceeded" };
+  }
+
+  const prompt = buildCoachPrompt(
+    { overallStats: stats.overallStats, habits: stats.habits },
+    start,
+    end,
+  );
+  const response = await getLLMProviderAndModel(
+    providerId,
+    model,
+  ).generateResponse(prompt, model);
+  if (!(await incrementCoachQuota(userId, day))) {
+    return { status: "quota_exceeded" };
+  }
+
+  if (cachedWeekly) {
+    await CoachWeekly.updateOne(
+      { userId },
+      { weekly: response, statSignature, createdAt: Date.now() },
+    );
+  } else {
+    await CoachWeekly.create({
+      userId,
+      weekly: response,
       statSignature,
       createdAt: Date.now(),
     });

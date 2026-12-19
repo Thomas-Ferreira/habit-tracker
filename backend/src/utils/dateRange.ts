@@ -29,3 +29,24 @@ export function getDateRange(startDate?: unknown, endDate?: unknown): DateRangeR
   endExclusive.setDate(endExclusive.getDate() + 1);
   return { start, end, endExclusive };
 }
+
+function toDateParam(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function getPreviousWeekRange(
+  referenceDate: Date = new Date(),
+): DateRangeResult {
+  const daysSinceMonday = (referenceDate.getDay() + 6) % 7;
+  const monday = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() - daysSinceMonday - 7,
+  );
+  const sunday = new Date(
+    monday.getFullYear(),
+    monday.getMonth(),
+    monday.getDate() + 6,
+  );
+  return getDateRange(toDateParam(monday), toDateParam(sunday));
+}

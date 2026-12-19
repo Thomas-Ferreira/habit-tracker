@@ -3,9 +3,12 @@ import CoachAnalysis from "../models/CoachAnalysis";
 import CoachQuota from "../models/CoachQuota";
 import Habit from "../models/Habit";
 import HabitLog from "../models/HabitLog";
-import type { AnalyticsStats } from "../models/Stat";
+import type { AnalyticsStats, HabitWeekSummary } from "../models/Stat";
 import { getDateRange, getPreviousWeekRange } from "../utils/dateRange";
-import { buildCoachPrompt } from "../utils/buildCoachPrompt";
+import {
+  buildCoachPrompt,
+  buildCoachWeeklyPrompt,
+} from "../utils/buildCoachPrompt";
 import {
   calculateHabitStats,
   calculateOverallStats,
@@ -40,6 +43,67 @@ function calculatePromptStats(
     overallStats: calculateOverallStats(habitLogs, start, end, habits, streaks),
     habits: calculateHabitStats(habits, habitLogs, start, end),
   };
+}
+
+function formatDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function calculateWeeklyStats(
+  habits: Awaited<ReturnType<typeof Habit.find>>,
+  habitLogs: Awaited<ReturnType<typeof HabitLog.find>>,
+  start: Date,
+  end: Date,
+): HabitWeekSummary[] {
+  const firstDay = new Date(
+    start.getFullYear(),
+    start.getMonth(),
+    start.getDate(),
+  );
+  const lastDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+
+  const weekDates: string[] = [];
+  const validDates = new Set<string>();
+  for (
+    const cursor = new Date(firstDay);
+    cursor <= lastDay;
+    cursor.setDate(cursor.getDate() + 1)
+  ) {
+    const dateKey = formatDateKey(cursor);
+    weekDates.push(dateKey);
+    validDates.add(dateKey);
+  }
+
+  const completedDatesByHabit = new Map<string, Set<string>>();
+  for (const log of habitLogs) {
+    if (!log.completed) continue;
+    const dateKey = formatDateKey(new Date(log.date));
+    if (!validDates.has(dateKey)) continue;
+
+    const habitId = log.habitId.toString();
+    const completedDates =
+      completedDatesByHabit.get(habitId) ?? new Set<string>();
+    completedDates.add(dateKey);
+    completedDatesByHabit.set(habitId, completedDates);
+  }
+
+  return habits.map((habit) => {
+    const habitId = habit._id.toString();
+    const completedDates =
+      completedDatesByHabit.get(habitId) ?? new Set<string>();
+    const days = weekDates.map((date) => ({
+      date,
+      completed: completedDates.has(date),
+    }));
+
+    return {
+      habitId,
+      name: habit.name,
+      category: habit.category,
+      days,
+      doneCount: days.filter((day) => day.completed).length,
+    };
+  });
 }
 
 function calculateSignature(
@@ -174,8 +238,8 @@ export async function generateCoachWeekly(
   ]);
   if (habits.length === 0) return { status: "no_habits" };
 
-  const stats = calculatePromptStats(habits, logs, start, end);
-  const statSignature = calculateSignature(stats, providerId, model);
+  const stats = calculateWeeklyStats(habits, logs, start, end);
+  const statSignature = "testSign"; //TODO LATER
   const cachedWeekly = await CoachWeekly.findOne({ userId });
   if (cachedWeekly?.statSignature === statSignature) {
     return { status: "ok", response: cachedWeekly.weekly };
@@ -186,11 +250,7 @@ export async function generateCoachWeekly(
     return { status: "quota_exceeded" };
   }
 
-  const prompt = buildCoachPrompt(
-    { overallStats: stats.overallStats, habits: stats.habits },
-    start,
-    end,
-  );
+  const prompt = buildCoachWeeklyPrompt(stats, start, end);
   const response = await getLLMProviderAndModel(
     providerId,
     model,

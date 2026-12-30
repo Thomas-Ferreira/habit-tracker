@@ -5,6 +5,7 @@ import { getLLMProviderAndModel, LLMSelectionError } from "../services/llm";
 import CoachAnalysis from "../models/CoachAnalysis";
 import CoachQuota from "../models/CoachQuota";
 import { sendApiError } from "../utils/apiResponse";
+import CoachWeekly from "../models/CoachWeekly";
 
 const router: Router = express.Router();
 
@@ -191,7 +192,30 @@ const createWeekly = async (req: AuthRequest, res: Response) => {
   }
 };
 const getLatestWeekly = async (req: AuthRequest, res: Response) => {
-  //TODO
+  try {
+    if (!req.user)
+      return sendApiError(
+        res,
+        401,
+        "authentication_required",
+        "Login required",
+      );
+    const result = await CoachWeekly.findOne({ userId: req.user.id });
+    if (!result) return res.status(204).end();
+
+    const today = new Date().getDay();
+    if (result.createdAt.getDay() !== today) return res.status(204).end();
+
+    return res.json({ response: result.weekly });
+  } catch (error) {
+    console.error("Saved coach weekly lookup failed:", error);
+    return sendApiError(
+      res,
+      500,
+      "weekly_lookup_failed",
+      "Unable to get saved weekly",
+    );
+  }
 };
 router.post("/weekly", authenticateToken, createWeekly);
 router.get("/weekly", authenticateToken, getLatestWeekly);

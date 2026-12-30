@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Habit } from "../types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createHabitLog, deleteHabit } from "../api/habit";
+import { Input } from "../common/input";
 
 type HabitCardProps = {
   habit: Habit;
@@ -93,7 +94,7 @@ export const HabitCard = (props: HabitCardProps) => {
               ? "Complétée aujourd’hui"
               : "À compléter aujourd’hui"}
         </span>
-        <input
+        <Input
           type="checkbox"
           checked={completed}
           className="h-4 w-4 rounded border-gray-600 bg-gray-800 text-emerald-500 focus:ring-emerald-500"

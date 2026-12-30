@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createHabit } from "../api/habit"
 import { Select } from "../common/select"
 import { Button } from "../common/button"
+import { Input } from "../common/input"
 
 type HabitFormProps = {
   onHabitCreated: () => void,
@@ -58,14 +59,13 @@ export const HabitForm = (props: HabitFormProps) => {
 
       <label className="flex flex-col gap-2 text-sm font-medium text-gray-200">
         Nom
-        <input
+        <Input
           type="text"
           placeholder="Ex. Lire 20 minutes"
           aria-label="Nom de l'habitude"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white outline-none transition-colors placeholder:text-gray-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20"
         />
       </label>
 

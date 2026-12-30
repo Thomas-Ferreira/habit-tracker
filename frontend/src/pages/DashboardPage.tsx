@@ -10,6 +10,7 @@ import { fetchAnalytics } from "../api/analytics";
 import { DashboardSkeleton } from "../components/skeletons";
 import { CompletionRing } from "../components/analytics/CompletionRing";
 import { useHabitLogs } from "../hooks/useHabitLogs";
+import { Input } from "../common/input";
 
 // Formater les dates au format YYYY-MM-DD
 function formatDate(date: Date): string {
@@ -100,20 +101,18 @@ export const DashboardPage = () => {
               }
             />
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <input
+              <Input
                 type="date"
                 value={start}
                 max={end}
                 onChange={(e) => setStart(e.target.value)}
-                className="rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white"
               />
               <span className="text-sm text-gray-400">au</span>
-              <input
+              <Input
                 type="date"
                 value={end}
                 min={start}
                 onChange={(e) => setEnd(e.target.value)}
-                className="rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white"
               />
             </div>
 

@@ -11,6 +11,11 @@ import { DashboardSkeleton } from "../components/skeletons";
 import { CompletionRing } from "../components/analytics/CompletionRing";
 import { useHabitLogs } from "../hooks/useHabitLogs";
 
+// Formater les dates au format YYYY-MM-DD
+function formatDate(date: Date): string {
+  return date.toISOString().split("T")[0];
+}
+
 export const DashboardPage = () => {
   const token = useAuth().token;
   const [chartType, setChartType] = useState<"bar" | "line">("bar");
@@ -21,12 +26,12 @@ export const DashboardPage = () => {
   const endDate = new Date(today);
 
   // Formater les dates au format YYYY-MM-DD
-  const formattedStartDate = startDate.toISOString().split("T")[0];
-  const formattedEndDate = endDate.toISOString().split("T")[0];
+  const [start, setStart] = useState(formatDate(startDate));
+  const [end, setEnd] = useState(formatDate(endDate));
 
   const {
     data: analytics,
-    isLoading: isLoading,
+    isLoading: isAnalyticsLoading,
     isError: isError,
     error: error,
   } = useQuery<AnalyticsStats>({
@@ -40,9 +45,9 @@ export const DashboardPage = () => {
     isLoading: isLoadingLogs,
     isError: isLogsError,
     error: logsError,
-  } = useHabitLogs(token!, formattedStartDate, formattedEndDate);
+  } = useHabitLogs(token!, start, end);
 
-  if (isLoading || isLoadingLogs) return <DashboardSkeleton />;
+  if (isAnalyticsLoading || isLoadingLogs) return <DashboardSkeleton />;
   if (isError)
     return <div>Erreur lors du chargement des stats : {error.message}</div>;
   if (isLogsError)
@@ -51,9 +56,12 @@ export const DashboardPage = () => {
 
   return (
     <div>
-      <h2>Stats Global </h2>
+      <h2 className="text-xl font-semibold">Stats globales</h2>
+      <p className="mt-1 text-sm text-gray-400">
+        Période : les 7 derniers jours, aujourd’hui inclus.
+      </p>
 
-      <div className="flex flex-col gap-3 p-4 rounded-lg shadow-lg mt-4">
+      <div className="mt-4 rounded-xl bg-gray-950/40 p-4 shadow-lg">
         {analytics.overallStats && (
           <div className="flex flex-col gap-4 md:flex-row bg-gray-900 justify-content rounded-xl shadow-lg">
             <CompletionRing
@@ -73,7 +81,14 @@ export const DashboardPage = () => {
             />
           </div>
         )}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 mt-4">
+      </div>
+
+      <div className="mt-8 rounded-xl bg-gray-950/40 p-4 shadow-lg">
+        <h2 className="text-xl font-semibold">Détail des habitudes</h2>
+        <p className="mt-1 text-sm text-gray-400">
+          Progression par habitude et activité sur les 7 derniers jours.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
             <Select
               options={["bar", "line"] as const}
@@ -84,10 +99,30 @@ export const DashboardPage = () => {
                 option === "bar" ? "BarChart" : "LineChart"
               }
             />
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <input
+                type="date"
+                value={start}
+                max={end}
+                onChange={(e) => setStart(e.target.value)}
+                className="rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white"
+              />
+              <span className="text-sm text-gray-400">au</span>
+              <input
+                type="date"
+                value={end}
+                min={start}
+                onChange={(e) => setEnd(e.target.value)}
+                className="rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-sm text-white"
+              />
+            </div>
+
             <ProgressChart
-              title="Derniers 7 jours"
+              title="Stats"
               data={habitLogs}
               chartType={chartType}
+              startDate={start}
+              endDate={end}
             />
           </div>
           <div className="min-w-0 overflow-x-auto">

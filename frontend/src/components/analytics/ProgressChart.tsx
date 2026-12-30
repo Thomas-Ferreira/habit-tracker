@@ -13,22 +13,32 @@ interface ProgressChartProps {
   data: HabitLog[];
   title: string;
   chartType: "bar" | "line";
+  startDate: string;
+  endDate: string;
+}
+
+// Parse une date "YYYY-MM-DD" en Date UTC pour éviter les décalages de fuseau
+function parseDate(date: string): Date {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
 }
 
 export const ProgressChart = (props: ProgressChartProps) => {
-  const { data, title, chartType } = props;
+  const { data, title, chartType, startDate, endDate } = props;
   const chartData: { date: string; completed: number }[] = [];
 
   const uniqueDates: string[] = Array.from(
     new Set(data.map((log) => log.date.slice(0, 10))),
   );
 
-  const today = new Date();
-  const startDate = new Date(today);
-  startDate.setDate(today.getDate() - 6);
-  const endDate = new Date(today);
+  const start = parseDate(startDate);
+  const end = parseDate(endDate);
 
-  for (let day = startDate; day <= endDate; day.setDate(day.getDate() + 1)) {
+  for (
+    let day = new Date(start);
+    day <= end;
+    day.setUTCDate(day.getUTCDate() + 1)
+  ) {
     const formattedDay = day.toISOString().split("T")[0];
     chartData.push({ date: formattedDay, completed: 0 });
   }
@@ -38,7 +48,7 @@ export const ProgressChart = (props: ProgressChartProps) => {
       (log) => log.date.slice(0, 10) === date && log.completed,
     ).length;
     const index = chartData.findIndex((d) => d.date === date);
-    chartData[index].completed = completedHabits;
+    if (index !== -1) chartData[index].completed = completedHabits;
   }
 
   return (

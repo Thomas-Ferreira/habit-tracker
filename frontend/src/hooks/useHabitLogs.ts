@@ -4,7 +4,7 @@ import type { HabitLog } from "../types";
 
 export function useHabitLogs(token: string | null, startDate: string, endDate: string){
     return useQuery<HabitLog[]>({
-    queryKey: ["habitsLogs", token],
+    queryKey: ["habitsLogs", token, startDate, endDate],
     queryFn: () => fecthHabitsLogs(token!, startDate, endDate),
     enabled: Boolean(token),
   })

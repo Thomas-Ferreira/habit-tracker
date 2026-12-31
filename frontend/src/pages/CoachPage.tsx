@@ -5,6 +5,10 @@ import type { LLMModelOption } from "../types";
 import { useLLMs } from "../hooks/useLLMs";
 import { CoachToolbar } from "../components/coach/CoachToolbar";
 import { AnalysisView } from "../components/coach/AnalysisView";
+import { WeeklyView } from "../components/coach/WeeklyView";
+import { Button } from "../common/button";
+
+type CoachMode = "analysis" | "weekly";
 
 export const CoachPage = () => {
   const token = useAuth().token;
@@ -26,6 +30,7 @@ export const CoachPage = () => {
 
   const [selectedModelId, setSelectedModelId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<CoachMode>("analysis");
   const selectedModel: LLMModelOption | undefined = availableModels.find(
     (availableModel) => availableModel.id === selectedModelId,
   );
@@ -50,6 +55,24 @@ export const CoachPage = () => {
         </p>
       </header>
 
+      <div>
+        <Button
+          type="button"
+          size="md"
+          onClick={() => setMode("analysis")}
+          variant={mode === "analysis" ? "primary" : "secondary"}
+        >
+          daily analysis
+        </Button>
+        <Button
+          type="button"
+          size="md"
+          onClick={() => setMode("weekly")}
+          variant={mode === "weekly" ? "primary" : "secondary"}
+        >
+          weekly analysis
+        </Button>
+      </div>
       <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900">
         <CoachToolbar
           models={availableModels}
@@ -59,11 +82,20 @@ export const CoachPage = () => {
           disabled={availableLLMs.isLoading || busy}
         />
 
-        <AnalysisView
-          onBusyChange={setBusy}
-          model={selectedModel}
-          quota={coachQuota.data ?? undefined}
-        />
+        {mode === "analysis" && (
+          <AnalysisView
+            onBusyChange={setBusy}
+            model={selectedModel}
+            quota={coachQuota.data ?? undefined}
+          />
+        )}
+        {mode === "weekly" && (
+          <WeeklyView
+            onBusyChange={setBusy}
+            model={selectedModel}
+            quota={coachQuota.data ?? undefined}
+          />
+        )}
       </div>
     </div>
   );

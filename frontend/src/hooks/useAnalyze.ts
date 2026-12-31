@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { analyzeHabits, getAnalyze, getCoachQuota } from "../api/coach";
+import {
+  analyzeHabits,
+  analyzeWeekly,
+  getAnalyze,
+  getCoachQuota,
+} from "../api/coach";
 import type { CoachQuota } from "../types";
 
 export type AnalyzeVariables = {
@@ -35,5 +40,19 @@ export function useGetCoachQuota(token: string | null) {
     queryKey: ["get-coach-quota", token],
     queryFn: () => getCoachQuota(token),
     enabled: Boolean(token),
+  });
+}
+
+export function useWeekly() {
+  const queryClient = useQueryClient();
+
+  return useMutation<string, Error, AnalyzeVariables>({
+    mutationKey: ["analyze-weekly"],
+    mutationFn: ({ token, model, provider }) =>
+      analyzeWeekly(token, model, provider),
+    onSuccess: (_data, variables) =>
+      queryClient.invalidateQueries({
+        queryKey: ["get-coach-quota", variables.token],
+      }),
   });
 }

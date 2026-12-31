@@ -4,6 +4,7 @@ import {
   analyzeWeekly,
   getAnalyze,
   getCoachQuota,
+  getWeekly,
 } from "../api/coach";
 import type { CoachQuota } from "../types";
 
@@ -54,5 +55,13 @@ export function useWeekly() {
       queryClient.invalidateQueries({
         queryKey: ["get-coach-quota", variables.token],
       }),
+  });
+}
+
+export function useGetWeekly(token: string | null) {
+  return useQuery<string | null>({
+    queryKey: ["get-weekly", token],
+    queryFn: () => getWeekly(token),
+    enabled: Boolean(token),
   });
 }

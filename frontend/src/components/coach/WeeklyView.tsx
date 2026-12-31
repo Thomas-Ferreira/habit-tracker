@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useWeekly } from "../../hooks/useAnalyze";
+import { useGetWeekly, useWeekly } from "../../hooks/useAnalyze";
 import { useAuth } from "../../hooks/useAuth";
 import type { CoachQuota, LLMModelOption } from "../../types";
 import { CoachConversation } from "./CoachConversation";
@@ -17,7 +17,10 @@ export const WeeklyView = (props: WeeklyViewProps) => {
   const token = useAuth().token;
 
   const weeklyMutation = useWeekly();
-  //TODO: add get last weekly analysis
+  const existingWeekly = useGetWeekly(token);
+  const weekly = weeklyMutation.isIdle
+    ? existingWeekly.data
+    : weeklyMutation.data;
 
   useEffect(() => {
     onBusyChange(weeklyMutation.isPending);
@@ -26,7 +29,7 @@ export const WeeklyView = (props: WeeklyViewProps) => {
   return (
     <>
       <CoachConversation
-        analysis={weeklyMutation.data} //Temporary
+        analysis={weekly}
         isPending={weeklyMutation.isPending}
         errorMessage={
           weeklyMutation.isError ? weeklyMutation.error.message : null

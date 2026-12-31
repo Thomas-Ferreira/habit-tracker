@@ -89,3 +89,14 @@ export async function analyzeWeekly(
     );
   }
 }
+
+export async function getWeekly(token: string | null): Promise<string | null> {
+  const response = await axios.get<{ response: string } | null>(
+    COACH_WEEKLY_ANALYSIS_URL,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      validateStatus: (status) => status === 200 || status === 204,
+    },
+  );
+  return response.data?.response ?? null;
+}

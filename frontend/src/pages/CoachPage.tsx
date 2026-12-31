@@ -1,26 +1,16 @@
-import { FaChartLine } from "react-icons/fa";
 import { useEffect, useMemo, useState } from "react";
-import { Button } from "../common/button";
 import { useAuth } from "../hooks/useAuth";
-import {
-  useAnalyze,
-  useGetAnalyze,
-  useGetCoachQuota,
-} from "../hooks/useAnalyze";
+import { useGetCoachQuota } from "../hooks/useAnalyze";
 import type { LLMModelOption } from "../types";
 import { useLLMs } from "../hooks/useLLMs";
 import { CoachToolbar } from "../components/coach/CoachToolbar";
-import { CoachConversation } from "../components/coach/CoachConversation";
+import { AnalysisView } from "../components/coach/AnalysisView";
 
 export const CoachPage = () => {
   const token = useAuth().token;
-  const analyzeMutation = useAnalyze();
-  const existingAnalyze = useGetAnalyze(token);
-  const analysis = analyzeMutation.isIdle
-    ? existingAnalyze.data
-    : analyzeMutation.data;
   const coachQuota = useGetCoachQuota(token);
   const availableLLMs = useLLMs(token);
+
   const aiCoach = availableLLMs.data ?? [];
   const availableModels = useMemo<LLMModelOption[]>(
     () =>
@@ -33,7 +23,9 @@ export const CoachPage = () => {
       ),
     [aiCoach],
   );
+
   const [selectedModelId, setSelectedModelId] = useState("");
+  const [busy, setBusy] = useState(false);
   const selectedModel: LLMModelOption | undefined = availableModels.find(
     (availableModel) => availableModel.id === selectedModelId,
   );
@@ -62,48 +54,16 @@ export const CoachPage = () => {
         <CoachToolbar
           models={availableModels}
           selectedModel={selectedModel}
-          onModelChange={(modelId) => {
-            setSelectedModelId(modelId);
-            analyzeMutation.reset();
-          }}
+          onModelChange={(modelId) => setSelectedModelId(modelId)}
           quota={coachQuota.data ?? null}
-          disabled={availableLLMs.isLoading || analyzeMutation.isPending}
+          disabled={availableLLMs.isLoading || busy}
         />
 
-        <CoachConversation
-          analysis={analysis}
-          isPending={analyzeMutation.isPending}
-          errorMessage={
-            analyzeMutation.isError ? analyzeMutation.error.message : null
-          }
+        <AnalysisView
+          onBusyChange={setBusy}
+          model={selectedModel}
+          quota={coachQuota.data ?? undefined}
         />
-
-        <div className="border-t border-gray-800 p-5 md:px-8">
-          <Button
-            type="button"
-            onClick={() => {
-              if (token && selectedModel)
-                analyzeMutation.mutate({
-                  token,
-                  model: selectedModel.model,
-                  provider: selectedModel.provider,
-                });
-            }}
-            disabled={
-              !token ||
-              !selectedModel ||
-              analyzeMutation.isPending ||
-              (coachQuota.data?.remaining ?? 1) <= 0
-            }
-            size="lg"
-            className="w-full sm:w-auto"
-          >
-            <FaChartLine aria-hidden="true" />
-            {analyzeMutation.isPending
-              ? "Analyse en cours…"
-              : "Analyser mes habitudes"}
-          </Button>
-        </div>
       </div>
     </div>
   );
